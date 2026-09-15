@@ -1,0 +1,36 @@
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Datasets & Heavy Data Files
+datasets/
+datasets/*
+*.zip
+*.tar.gz
+*.7z
+*.rar
+
+# Machine Learning Models & Large Output Artifacts
+*.pt
+*.pth
+*.onnx
+*.engine
+runs/
+wandb/
+logs/
+
+# Python Caches & Compiled Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Editor & System Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
