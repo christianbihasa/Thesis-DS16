@@ -4,56 +4,96 @@ from torchvision.datasets import ImageFolder
 from torch.utils.data import random_split, DataLoader
 from PIL import ImageFilter
 
-# Custom transform block for Noise Reduction
-# This explicitly addresses the "Noise Reduction" block shown in Module 1[cite: 2].
-class GaussianBlur(object):
-    def __init__(self, radius=2):
+# 1. Custom Gaussian Blur
+# Defines a callable transformation class to perform noise reduction on PIL Image objects.
+class GaussianBlur:
+    def __init__(self, radius=1.5):
+        # Sets the standard deviation radius for spatial Gaussian smoothing.
         self.radius = radius
 
     def __call__(self, img):
-        # Applies a Gaussian blur filter to the PIL Image to reduce high-frequency environmental noise[cite: 2].
+        # Applies PIL's GaussianBlur filter to suppress high-frequency image noise before feature extraction.
         return img.filter(ImageFilter.GaussianBlur(self.radius))
 
-# 1. Define the Pre-processing Pipeline
-# This composition handles Resizing, Noise Reduction, and Normalization sequentially before feeding to the models[cite: 2].
+# 2. Pre-processing Pipeline
+# Chaining Module 1 operations: Resizing -> Noise Reduction -> Tensor Conversion -> Normalization.
 preprocessing_pipeline = transforms.Compose([
-    # Resizing: Scales images to 224x224, which is the standard optimal input size for MobileNetV2, ResNet, and VGG16[cite: 2].
+    # Resizes all input crop images to 224x224 pixels required by MobileNetV2, ResNet, and VGG16.
     transforms.Resize((224, 224)),
     
-    # Noise Reduction: Applies the custom Gaussian Blur to smooth the image and remove artifacts[cite: 2].
+    # Executes the custom noise reduction filter to smooth out environmental artifacts.
     GaussianBlur(radius=1.5),
     
-    # Converts the PIL Image to a PyTorch Tensor for framework compatibility
+    # Converts PIL Image objects into PyTorch tensors with pixel values scaled to [0, 1].
     transforms.ToTensor(),
     
-    # Normalization: Standardizes pixel values using ImageNet channel means and standard deviations to stabilize training[cite: 2].
-    transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+    # Normalizes standard RGB channels using ImageNet mean and standard deviation vectors.
+    transforms.Normalize(
+        mean=[0.485, 0.456, 0.406],
+        std=[0.229, 0.224, 0.225]
+    )
 ])
 
-# 2. Labeling and Data Loading
-# PyTorch's ImageFolder automatically handles the "Labeling" step by assigning class labels based on the folder structure[cite: 2].
-# (e.g., folders named 'Healthy_Rice', 'Diseased_Corn' automatically become distinct classes).
-dataset_path = "./datasets" 
-full_dataset = ImageFolder(root=dataset_path, transform=preprocessing_pipeline)
+# 3. Load Dataset
+# Specifies the target directory holding crop dataset folders.
+dataset_path = "./datasets"
 
-# 3. Dataset Splitting
-# Calculates the exact number of images required for the 80% training, 10% validation, and 10% testing partitions[cite: 2].
+# ImageFolder automatically reads subfolders inside './datasets' ('rice', 'corn', 'coconut'),
+# assigns integer labels based on folder names, and applies the pre-processing pipeline.
+full_dataset = ImageFolder(
+    root=dataset_path,
+    transform=preprocessing_pipeline
+)
+
+# 4. Check Classes
+# Prints the detected class names mapped from 'rice', 'corn', and 'coconut' and the total dataset count.
+print("Classes:", full_dataset.classes)
+print("Number of images:", len(full_dataset))
+
+# 5. Split Dataset
+# Calculates absolute image counts for the required 80% Training, 10% Validation, and 10% Testing splits.
 total_size = len(full_dataset)
+
 train_size = int(0.8 * total_size)
 val_size = int(0.1 * total_size)
 test_size = total_size - train_size - val_size
 
-# Randomly partitions the dataset into the defined 80/10/10 split to ensure unbiased model training and evaluation[cite: 2].
+# Randomly partitions the full dataset according to calculated split sizes with a seed for exact reproducibility.
 train_dataset, val_dataset, test_dataset = random_split(
-    full_dataset, 
+    full_dataset,
     [train_size, val_size, test_size],
-    generator=torch.Generator().manual_seed(42) # Seed set for reproducibility across tests
+    generator=torch.Generator().manual_seed(42)
 )
 
-# 4. DataLoader Initialization
-# Wraps the split datasets into iterables that feed batches of processed images into the CNN architectures during Module 2[cite: 2].
+# 6. Create DataLoaders
+# Wraps data splits into batched iterators for execution during Module 2 model training and testing.
 batch_size = 32
 
-train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
-val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False)
-test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False)
+# Shuffles training samples every epoch to prevent sequence bias during gradient descent.
+train_loader = DataLoader(
+    train_dataset,
+    batch_size=batch_size,
+    shuffle=True
+)
+
+# Keeps validation samples in fixed order for consistent evaluation criteria across iterations.
+val_loader = DataLoader(
+    val_dataset,
+    batch_size=batch_size,
+    shuffle=False
+)
+
+# Keeps testing samples in fixed order for final benchmark data gathering.
+test_loader = DataLoader(
+    test_dataset,
+    batch_size=batch_size,
+    shuffle=False
+)
+
+# 7. Verify the Pipeline
+# Pulls a single training batch to verify output shapes and label assignments before feeding Module 2.
+images, labels = next(iter(train_loader))
+
+# Displays the image tensor dimensions [batch_size, channels, height, width] and target class indices.
+print("Batch image shape:", images.shape)
+print("Batch labels:", labels)
