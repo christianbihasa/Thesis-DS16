@@ -6,7 +6,7 @@ ENV/
 env.bak/
 venv.bak/
 
-# Datasets & Heavy Data Files
+# Datasets & Heavy Data Directories
 datasets/
 datasets/*
 *.zip
@@ -14,14 +14,19 @@ datasets/*
 *.7z
 *.rar
 
-# Machine Learning Models & Large Output Artifacts
+# Machine Learning Models & Large Checkpoints
+saved_models/
 *.pt
 *.pth
 *.onnx
 *.engine
+
+# Generated Evaluation Outputs & Logs
+outputs/
 runs/
 wandb/
 logs/
+*.log
 
 # Python Caches & Compiled Bytecode
 __pycache__/
@@ -29,7 +34,7 @@ __pycache__/
 *$py.class
 .pytest_cache/
 
-# Editor & System Files
+# IDE, OS & System Files
 .vscode/
 .idea/
 .DS_Store
