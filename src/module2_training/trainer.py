@@ -1,0 +1,145 @@
+import copy
+import os
+import time
+
+import torch
+
+
+class ModelTrainer:
+    """Trains a classification model with per-epoch validation and early stopping.
+
+    The best weights (lowest validation loss) are written to `save_dir` as a .pth
+    state_dict and are restored into the model when training finishes.
+    """
+
+    def __init__(
+        self,
+        model,
+        train_loader,
+        val_loader,
+        criterion,
+        optimizer,
+        epochs,
+        patience=5,
+        min_delta=0.0,
+        save_dir="saved_models",
+        model_name=None,
+    ):
+        # Auto-selects the CUDA GPU when available, otherwise falls back to the CPU.
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+        self.model = model.to(self.device)
+        self.train_loader = train_loader
+        self.val_loader = val_loader
+        self.criterion = criterion
+        self.optimizer = optimizer
+        self.epochs = epochs
+
+        # Early stopping: halt after `patience` consecutive epochs without val-loss improvement.
+        self.patience = patience
+        self.min_delta = min_delta
+
+        self.save_dir = save_dir
+        self.model_name = model_name or model.__class__.__name__
+        self.best_model_path = os.path.join(self.save_dir, f"{self.model_name}_best.pth")
+
+        self.history = {
+            "train_loss": [],
+            "val_loss": [],
+            "train_acc": [],
+            "val_acc": [],
+        }
+
+    def _run_epoch(self, loader, training):
+        """Runs one pass over `loader`; returns (average loss, accuracy) for the epoch."""
+        self.model.train(training)
+
+        running_loss = 0.0
+        correct = 0
+        total = 0
+
+        # Gradients are only tracked during training; validation runs under no_grad.
+        with torch.set_grad_enabled(training):
+            for images, labels in loader:
+                images = images.to(self.device, non_blocking=True)
+                labels = labels.to(self.device, non_blocking=True)
+
+                if training:
+                    self.optimizer.zero_grad()
+
+                outputs = self.model(images)
+                loss = self.criterion(outputs, labels)
+
+                if training:
+                    loss.backward()
+                    self.optimizer.step()
+
+                # Weights the batch loss by batch size so the last (smaller) batch is not over-counted.
+                batch_size = labels.size(0)
+                running_loss += loss.item() * batch_size
+                correct += (outputs.argmax(dim=1) == labels).sum().item()
+                total += batch_size
+
+        if total == 0:
+            raise ValueError("DataLoader produced no samples.")
+
+        return running_loss / total, correct / total
+
+    def train(self):
+        """Runs the full training loop and returns the per-epoch history dict."""
+        os.makedirs(self.save_dir, exist_ok=True)
+
+        print(f"Training on device: {self.device}")
+
+        best_val_loss = float("inf")
+        best_weights = copy.deepcopy(self.model.state_dict())
+        epochs_without_improvement = 0
+        start_time = time.time()
+
+        for epoch in range(1, self.epochs + 1):
+            train_loss, train_acc = self._run_epoch(self.train_loader, training=True)
+            val_loss, val_acc = self._run_epoch(self.val_loader, training=False)
+
+            self.history["train_loss"].append(train_loss)
+            self.history["val_loss"].append(val_loss)
+            self.history["train_acc"].append(train_acc)
+            self.history["val_acc"].append(val_acc)
+
+            # "Pass?" check: the epoch passes if validation loss improved on the best so far.
+            passed = val_loss < best_val_loss - self.min_delta
+            if passed:
+                best_val_loss = val_loss
+                best_weights = copy.deepcopy(self.model.state_dict())
+                torch.save(best_weights, self.best_model_path)
+                epochs_without_improvement = 0
+            else:
+                epochs_without_improvement += 1
+
+            print(
+                f"Epoch {epoch}/{self.epochs} | "
+                f"Train Loss: {train_loss:.4f} Acc: {train_acc:.4f} | "
+                f"Val Loss: {val_loss:.4f} Acc: {val_acc:.4f} | "
+                f"Pass?: {'Yes (saved)' if passed else 'No'} "
+                f"[{epochs_without_improvement}/{self.patience}]"
+            )
+
+            if epochs_without_improvement >= self.patience:
+                print(
+                    f"Early stopping at epoch {epoch}: no val loss improvement "
+                    f"for {self.patience} epochs."
+                )
+                break
+
+        # Restores the best weights so the model in memory matches the saved checkpoint.
+        # If val loss never improved (e.g. NaN losses), the initial weights are saved instead.
+        if best_val_loss == float("inf"):
+            torch.save(best_weights, self.best_model_path)
+        self.model.load_state_dict(best_weights)
+
+        elapsed = time.time() - start_time
+        print(
+            f"Training complete in {elapsed:.1f}s | Best Val Loss: {best_val_loss:.4f} | "
+            f"Weights saved to: {self.best_model_path}"
+        )
+
+        return self.history
