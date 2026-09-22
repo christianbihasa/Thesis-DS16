@@ -2,6 +2,7 @@ import argparse
 import json
 import math
 import os
+import sys
 import tempfile
 import time
 
@@ -18,18 +19,26 @@ from sklearn.metrics import confusion_matrix, precision_recall_fscore_support
 from sklearn.model_selection import StratifiedKFold, train_test_split
 from torch.utils.data import DataLoader, Subset
 
-from src.module1_preprocessing.preprocessing import full_dataset, test_loader
+# Ensures the repo root is on sys.path so `src.*` absolute imports resolve
+# regardless of the working directory this script is launched from.
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+sys.path.insert(0, REPO_ROOT)
+
+from src.module1_preprocessing.preprocessing import compute_class_weights, full_dataset, test_loader
 from src.module2_training.train_all import (
     EPOCHS,
     LEARNING_RATE,
     MODEL_BUILDERS,
     NUM_CLASSES,
     SAVE_DIR,
+    TARGET_VAL_ACCURACY,
 )
 from src.module2_training.trainer import ModelTrainer
 
-CONFUSION_DIR = os.path.join("outputs", "confusion_matrices")
-METRICS_PATH = os.path.join("outputs", "logs", "performance_metrics.json")
+# Anchored to the repo root (like dataset_path in preprocessing.py) so output
+# locations don't depend on the working directory the script is launched from.
+CONFUSION_DIR = os.path.join(REPO_ROOT, "outputs", "confusion_matrices")
+METRICS_PATH = os.path.join(REPO_ROOT, "outputs", "logs", "performance_metrics.json")
 
 SEED = 42
 N_FOLDS = 5
@@ -217,17 +226,22 @@ def cross_validate(name, device, n_folds=N_FOLDS, epochs=EPOCHS):
         model = MODEL_BUILDERS[name](pretrained=True)
         optimizer = torch.optim.Adam(model.parameters(), lr=LEARNING_RATE)
 
+        # Class weights computed from this fold's own training split (not the
+        # full dataset), same imbalance-correction approach as train_all.py.
+        fold_weights = compute_class_weights(targets[train_idx].tolist()).to(device)
+
         # Fold checkpoints are throwaway, so they go to a temp dir and never overwrite saved_models/.
         with tempfile.TemporaryDirectory() as tmp_dir:
             trainer = ModelTrainer(
                 model=model,
                 train_loader=train_loader,
                 val_loader=val_loader,
-                criterion=nn.CrossEntropyLoss(),
+                criterion=nn.CrossEntropyLoss(weight=fold_weights),
                 optimizer=optimizer,
                 epochs=epochs,
                 save_dir=tmp_dir,
                 model_name=f"{name}_fold{fold}",
+                target_val_accuracy=TARGET_VAL_ACCURACY,
             )
             trainer.train()
 
