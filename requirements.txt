@@ -31,8 +31,12 @@ six==1.17.0
 statsmodels==0.15.0
 sympy==1.14.0
 threadpoolctl==3.7.0
-torch==2.14.0
-torchvision==0.29.0
+
+# CUDA 13.0 build (NVIDIA GPU, driver supporting CUDA 13.x, Windows/Linux).
+# On a machine without a compatible NVIDIA GPU/driver, remove the three lines
+# below and instead run: pip install torch==2.14.0 torchvision==0.29.0 --extra-index-url https://download.pytorch.org/whl/cu130
+torch==2.14.0+cu130
+torchvision==0.29.0+cu130
 tqdm==4.70.1
 typing_extensions==4.16.0
 tzdata==2026.4
