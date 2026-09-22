@@ -24,6 +24,7 @@ class ModelTrainer:
         min_delta=0.0,
         save_dir="saved_models",
         model_name=None,
+        target_val_accuracy=0.95,
     ):
         # Auto-selects the CUDA GPU when available, otherwise falls back to the CPU.
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -43,11 +44,17 @@ class ModelTrainer:
         self.model_name = model_name or model.__class__.__name__
         self.best_model_path = os.path.join(self.save_dir, f"{self.model_name}_best.pth")
 
+        # Separate from the val-loss-based checkpoint/early-stopping criterion
+        # below: this is the thesis's own pass/fail gate (Ch. IV, pp. 36-38),
+        # "Pass = Y" iff validation accuracy reaches this threshold.
+        self.target_val_accuracy = target_val_accuracy
+
         self.history = {
             "train_loss": [],
             "val_loss": [],
             "train_acc": [],
             "val_acc": [],
+            "target_pass": [],
         }
 
     def _run_epoch(self, loader, training):
@@ -105,9 +112,16 @@ class ModelTrainer:
             self.history["train_acc"].append(train_acc)
             self.history["val_acc"].append(val_acc)
 
-            # "Pass?" check: the epoch passes if validation loss improved on the best so far.
-            passed = val_loss < best_val_loss - self.min_delta
-            if passed:
+            # Thesis pass/fail gate (Ch. IV): Pass = Y iff validation accuracy
+            # reaches target_val_accuracy. Tracked independently of checkpoint
+            # selection below, which uses validation loss instead.
+            target_pass = val_acc >= self.target_val_accuracy
+            self.history["target_pass"].append(target_pass)
+
+            # Checkpoint / early-stopping criterion: the epoch improves on the
+            # best validation loss seen so far.
+            improved = val_loss < best_val_loss - self.min_delta
+            if improved:
                 best_val_loss = val_loss
                 best_weights = copy.deepcopy(self.model.state_dict())
                 torch.save(best_weights, self.best_model_path)
@@ -119,7 +133,8 @@ class ModelTrainer:
                 f"Epoch {epoch}/{self.epochs} | "
                 f"Train Loss: {train_loss:.4f} Acc: {train_acc:.4f} | "
                 f"Val Loss: {val_loss:.4f} Acc: {val_acc:.4f} | "
-                f"Pass?: {'Yes (saved)' if passed else 'No'} "
+                f"Target Pass? (>={self.target_val_accuracy:.0%} val acc): {'Yes' if target_pass else 'No'} | "
+                f"Best (saved)?: {'Yes' if improved else 'No'} "
                 f"[{epochs_without_improvement}/{self.patience}]"
             )
 
@@ -135,6 +150,11 @@ class ModelTrainer:
         if best_val_loss == float("inf"):
             torch.save(best_weights, self.best_model_path)
         self.model.load_state_dict(best_weights)
+
+        # First epoch (1-indexed) that reached the target validation accuracy, if any.
+        self.history["target_pass_epoch"] = next(
+            (i + 1 for i, passed in enumerate(self.history["target_pass"]) if passed), None
+        )
 
         elapsed = time.time() - start_time
         print(
