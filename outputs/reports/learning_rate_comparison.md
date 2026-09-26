@@ -7,12 +7,25 @@
 | | |
 |---|---|
 | Learning rates | 1e-4, 1e-5, 1e-6 (new runs) + 1e-3 (previous default, reference) |
-| Branches | `exp/lr-0.0001` (`c4a1150`), `exp/lr-0.00001` (`d2ba664`), `exp/lr-0.000001` (`0cee13b`); 1e-3 reference from `BIHASA` (`bee24b0`) |
-| Only change per branch | `LEARNING_RATE` in `src/module2_training/train_all.py` (also used by `evaluate.py`'s CV) |
+| Run artifacts | `outputs/reports/lr_sweep/lr-<value>/`. The per-run experiment branches were merged into this archive and deleted; the 1e-3 reference comes from `BIHASA` (`bee24b0`) |
+| Only change per run | `LEARNING_RATE` in `src/module2_training/train_all.py` (also used by `evaluate.py`'s CV) |
 | Held constant | Adam, class-weighted cross-entropy, batch 32, max 25 epochs, early stopping patience 5 on val loss, 80/10/10 split with seed 42, same `manifest.csv` |
 | Evaluation | `python -m src.module2_training.evaluate --skip-cv` on the best-val-loss checkpoint |
 | Test set | Identical 2,471 images (503 healthy / 1,968 diseased) across every run, verified from saved `y_true` |
 | Checkpoints | Kept locally in `saved_models/lr-<value>/` (not committed; VGG16 is 537 MB) |
+
+### What's in `lr_sweep/`
+
+| Path | Contents |
+|---|---|
+| `settings.json` | Every setting shared across runs, the one that varied, hardware, source commits, start/end times, per-model training time |
+| `lr-<value>/training_history.json` | Per-epoch train/val loss and accuracy, 95%-target flags |
+| `lr-<value>/performance_metrics.json` | Test metrics, per-class metrics, confusion matrices, latency samples, raw `y_true`/`y_pred` |
+| `lr-<value>/*_convergence.png` | Per-model loss and accuracy curves |
+| `lr-<value>/confusion_matrices/` | Row-normalised test confusion matrices |
+| `lr-<value>/console_*.txt` | Raw console output of `train_all` / `evaluate` (1e-4, 1e-5, 1e-6 only) |
+| `lr_comparison_curves.png` | All learning rates overlaid per model (figure below) |
+| `compare_runs.py` | Regenerates the tables, McNemar tests and the overlay figure from the folders above: `python outputs/reports/lr_sweep/compare_runs.py` |
 
 ## Results
 
@@ -58,7 +71,7 @@ That's 12 tests on one training run per setting. With a Bonferroni-corrected thr
 
 ### Loss curves
 
-![Loss and validation accuracy per model across learning rates](lr_comparison_curves.png)
+![Loss and validation accuracy per model across learning rates](lr_sweep/lr_comparison_curves.png)
 
 Solid lines are validation loss, dashed lines are training loss (log scale). The bottom row is validation accuracy, with the dotted line at the 95% target.
 
