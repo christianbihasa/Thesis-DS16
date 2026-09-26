@@ -1,0 +1,65 @@
+{
+  "experiment": "Learning-rate sweep, fixed-LR fine-tuning of ImageNet-pretrained CNNs (healthy vs. diseased)",
+  "date": "2026-09-25",
+  "hardware": {
+    "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU",
+    "driver": "610.74",
+    "torch": "2.14.0+cu130",
+    "python": "3.14.6",
+    "os": "Windows 11 Home 10.0.26200"
+  },
+  "code_base": "main @ 5a74376 (only LEARNING_RATE in src/module2_training/train_all.py changed per run)",
+  "shared_settings": {
+    "models": ["mobilenetv2", "resnet18", "vgg16"],
+    "weights": "torchvision IMAGENET1K_V1, all layers fine-tuned, classifier head replaced with 2-class Linear",
+    "optimizer": "Adam (default betas, no weight decay)",
+    "lr_schedule": "none (constant)",
+    "loss": "CrossEntropyLoss with inverse-frequency class weights from the training split: healthy 2.4349, diseased 0.6292",
+    "batch_size": 32,
+    "max_epochs": 25,
+    "early_stopping": {"monitor": "val_loss", "patience": 5, "min_delta": 0.0},
+    "checkpoint": "lowest val_loss epoch (restored before evaluation)",
+    "target_val_accuracy": 0.95,
+    "transforms_all_splits": ["Resize(224x224)", "GaussianBlur(radius=1.5)", "ToTensor", "Normalize(ImageNet mean/std)"],
+    "training_augmentation": "none",
+    "data": "datasets/manifest.csv, 24,703 deduplicated images",
+    "split": "random_split 80/10/10, torch.Generator seed 42 -> test set 2,471 images (503 healthy / 1,968 diseased)",
+    "global_seed": "not set (weight init of new heads + shuffle order vary between runs)",
+    "dataloader": {"num_workers": 8, "pin_memory": true, "persistent_workers": true},
+    "evaluation": "python -m src.module2_training.evaluate --skip-cv (test metrics, confusion matrices, latency batch=1, 10 warm-up + 100 timed runs)"
+  },
+  "runs": [
+    {
+      "learning_rate": 0.001,
+      "folder": "lr-0.001",
+      "role": "reference (previous default)",
+      "source": "BIHASA @ bee24b0, produced 2026-09-22",
+      "train_seconds": null
+    },
+    {
+      "learning_rate": 0.0001,
+      "folder": "lr-0.0001",
+      "source": "exp/lr-0.0001 @ c4a1150 (branch removed; contents archived here)",
+      "started": "2026-09-25 09:02:54",
+      "finished": "2026-09-25 10:32:00",
+      "train_seconds": {"mobilenetv2": 968.3, "resnet18": 972.6, "vgg16": 3300.8}
+    },
+    {
+      "learning_rate": 0.00001,
+      "folder": "lr-0.00001",
+      "source": "exp/lr-0.00001 @ d2ba664 (branch removed; contents archived here)",
+      "started": "2026-09-25 10:32:00",
+      "finished": "2026-09-25 11:45:03",
+      "train_seconds": {"mobilenetv2": 1478.6, "resnet18": 911.0, "vgg16": 1884.6}
+    },
+    {
+      "learning_rate": 0.000001,
+      "folder": "lr-0.000001",
+      "source": "exp/lr-0.000001 @ 0cee13b (branch removed; contents archived here)",
+      "started": "2026-09-25 11:45:04",
+      "finished": "2026-09-25 14:08:30",
+      "train_seconds": {"mobilenetv2": 2607.5, "resnet18": 2564.1, "vgg16": 3327.8}
+    }
+  ],
+  "checkpoints": "Not committed (VGG16 is 537 MB). Kept locally on the training machine in saved_models/lr-<value>/"
+}
