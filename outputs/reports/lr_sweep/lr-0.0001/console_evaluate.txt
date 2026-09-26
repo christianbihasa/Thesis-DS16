@@ -1,0 +1,21 @@
+Evaluating on device: cuda | classes: ['healthy', 'diseased']
+
+============================================================
+Evaluating mobilenetv2
+============================================================
+Test  Acc: 0.9571 | Prec: 0.9192 | Rec: 0.9583 | F1: 0.9369 | Spec: 0.9583
+Params: 2,226,434 | Size: 8.73 MB | Latency: 3.03 ms/image
+
+============================================================
+Evaluating resnet18
+============================================================
+Test  Acc: 0.9660 | Prec: 0.9337 | Rec: 0.9683 | F1: 0.9496 | Spec: 0.9683
+Params: 11,177,538 | Size: 42.72 MB | Latency: 2.85 ms/image
+
+============================================================
+Evaluating vgg16
+============================================================
+Test  Acc: 0.9709 | Prec: 0.9488 | Rec: 0.9632 | F1: 0.9558 | Spec: 0.9632
+Params: 134,268,738 | Size: 512.21 MB | Latency: 6.72 ms/image
+
+Metrics saved to: C:\Users\chris\Thesis-DS16\outputs\logs\performance_metrics.json
