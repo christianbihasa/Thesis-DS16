@@ -49,7 +49,7 @@ from src.module1_preprocessing.preprocessing import (
 )
 from src.module2_training import gates
 from src.module2_training.run_utils import (
-    MODELS_DIR, provenance, read_json, run_dir, set_seed, warn_if_dirty, write_json)
+    MODELS_DIR, keep_awake, provenance, read_json, run_dir, set_seed, warn_if_dirty, write_json)
 from src.module2_training.train_all import (
     CONFIGS,
     DEFAULT_SEED,
@@ -66,7 +66,7 @@ from src.module2_training.trainer import ModelTrainer
 N_FOLDS = 5
 CV_SEED = SPLIT_SEED    # Fold assignment and each fold's inner validation split (fixed, like the holdout split).
 CV_VAL_FRACTION = 0.1   # Share of each CV training fold held out for early stopping / best-weight selection.
-LATENCY_WARMUP = 10
+LATENCY_WARMUP = 50     # D8: the sweep's first ~28 timed samples after a 10-image warm-up were still slow.
 LATENCY_RUNS = 100
 
 
@@ -541,6 +541,7 @@ def main(tag, checkpoint_tag=None, config_name="A", seed=DEFAULT_SEED, model_nam
     fold_ids = fold_ids or list(range(1, n_folds + 1))
     print(f"Evaluating run '{tag}' on {device} | stages: {', '.join(stages)} | models: {', '.join(model_names)}")
 
+    keep_awake()
     prov = provenance()
     warn_if_dirty(prov)
 
