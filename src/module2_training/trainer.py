@@ -9,7 +9,8 @@ class ModelTrainer:
     """Trains a classification model with per-epoch validation and early stopping.
 
     The best weights (lowest validation loss) are written to `save_dir` as a .pth
-    state_dict and are restored into the model when training finishes.
+    state_dict and are restored into the model when training finishes. An optional
+    `scheduler` (e.g. ReduceLROnPlateau) is stepped on the validation loss after every epoch.
     """
 
     def __init__(
@@ -20,6 +21,7 @@ class ModelTrainer:
         criterion,
         optimizer,
         epochs,
+        scheduler=None,
         patience=5,
         min_delta=0.0,
         save_dir="saved_models",
@@ -34,6 +36,7 @@ class ModelTrainer:
         self.val_loader = val_loader
         self.criterion = criterion
         self.optimizer = optimizer
+        self.scheduler = scheduler
         self.epochs = epochs
 
         # Early stopping: halt after `patience` consecutive epochs without val-loss improvement.
@@ -55,6 +58,8 @@ class ModelTrainer:
             "train_acc": [],
             "val_acc": [],
             "target_pass": [],
+            "lr": [],             # learning rate used during each epoch
+            "epoch_seconds": [],
         }
 
     def _run_epoch(self, loader, training):
@@ -103,9 +108,16 @@ class ModelTrainer:
         epochs_without_improvement = 0
         start_time = time.time()
 
+        best_epoch = None
+        stopped_by = "epoch_cap"
+
         for epoch in range(1, self.epochs + 1):
+            epoch_start = time.time()
+            lr = self.optimizer.param_groups[0]["lr"]
             train_loss, train_acc = self._run_epoch(self.train_loader, training=True)
             val_loss, val_acc = self._run_epoch(self.val_loader, training=False)
+
+            self.history["lr"].append(lr)
 
             self.history["train_loss"].append(train_loss)
             self.history["val_loss"].append(val_loss)
@@ -125,14 +137,22 @@ class ModelTrainer:
                 best_val_loss = val_loss
                 best_weights = copy.deepcopy(self.model.state_dict())
                 torch.save(best_weights, self.best_model_path)
+                best_epoch = epoch
                 epochs_without_improvement = 0
             else:
                 epochs_without_improvement += 1
 
+            # The scheduler sees the same validation loss as early stopping. ReduceLROnPlateau
+            # lowers the LR after `patience` epochs without improvement; the new LR applies from
+            # the next epoch (recorded in history["lr"] then).
+            if self.scheduler is not None:
+                self.scheduler.step(val_loss)
+            self.history["epoch_seconds"].append(time.time() - epoch_start)
+
             print(
                 f"Epoch {epoch}/{self.epochs} | "
                 f"Train Loss: {train_loss:.4f} Acc: {train_acc:.4f} | "
-                f"Val Loss: {val_loss:.4f} Acc: {val_acc:.4f} | "
+                f"Val Loss: {val_loss:.4f} Acc: {val_acc:.4f} | LR: {lr:.0e} | "
                 f"Target Pass? (>={self.target_val_accuracy:.0%} val acc): {'Yes' if target_pass else 'No'} | "
                 f"Best (saved)?: {'Yes' if improved else 'No'} "
                 f"[{epochs_without_improvement}/{self.patience}]"
@@ -143,6 +163,7 @@ class ModelTrainer:
                     f"Early stopping at epoch {epoch}: no val loss improvement "
                     f"for {self.patience} epochs."
                 )
+                stopped_by = "early_stop"
                 break
 
         # Restores the best weights so the model in memory matches the saved checkpoint.
@@ -157,6 +178,10 @@ class ModelTrainer:
         )
 
         elapsed = time.time() - start_time
+        self.history["best_epoch"] = best_epoch
+        self.history["best_val_loss"] = best_val_loss if best_epoch is not None else None
+        self.history["stopped_by"] = stopped_by
+        self.history["train_seconds"] = elapsed
         print(
             f"Training complete in {elapsed:.1f}s | Best Val Loss: {best_val_loss:.4f} | "
             f"Weights saved to: {self.best_model_path}"

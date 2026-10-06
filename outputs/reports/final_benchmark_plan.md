@@ -13,6 +13,25 @@ This plan turns the six recommendations of the learning-rate report into concret
 | 4 | Final runs: holdout, 5-fold CV, latency | ~9–15 h (+4–6 h optional) | Sanity gates in §6.4 pass |
 | 5 | Module 3, reporting, thesis text | none | Checklist in §9 complete |
 
+> **Status (2026-10-06):** D1 approved by the adviser on 2026-10-03 (all four proposed changes, see
+> *Learning-Rate Sweep: Findings and Proposed Changes*). Phase 1 is implemented on branch
+> `feat/final-benchmark`. Differences from the text below:
+> - **Image cache (new).** `build_cache.py` stores the deterministic Resize + GaussianBlur output once
+>   (3.7 GB instead of ~20 GB of photos). Checked pixel-identical on 500 images, with and without
+>   augmentation. Re-evaluating the sweep's lr = 1e-4 checkpoints through the new pipeline gave the
+>   same prediction on all 2,471 test images for all three models.
+> - **`evaluate.py` stages.** §3.5's "two passes" are explicit stages: `--holdout`, `--latency`, `--cv`
+>   (with `--models` / `--fold-ids`, so folds can run in parallel on several GPUs) and `--aggregate`.
+>   `--checkpoint-tag` replaces copying checkpoints into `saved_models/final/` (§6.2).
+> - **Per-model run files.** `outputs/runs/<tag>/train/<model>_{history,run}.json` instead of one
+>   `run_config.json`, so parallel jobs on the same tag never overwrite each other.
+> - **Loader workers.** min(8, CPUs), capped at 4 on Windows (each spawned worker re-imports torch,
+>   ~1.8 GB). Validation/test loaders use at most 2 when the cache is in use. Override:
+>   `THESIS_NUM_WORKERS`.
+> - **Decision rule automated.** `python -m src.module2_training.compare_ablation` applies §5.2 and
+>   writes `outputs/reports/ablation/ablation_summary.md`. It flags a borderline result (a model within
+>   25% of δ of a threshold) and names the config that needs a second seed.
+
 ---
 
 ## 1. Decisions needed before starting
