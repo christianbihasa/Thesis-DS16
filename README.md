@@ -252,7 +252,7 @@ python -m src.module2_training.evaluate --tag final --aggregate
 | `--config`, `--seed` | Training recipe and seed for CV folds (fold k uses seed + k) |
 | `--models`, `--fold-ids` | Subsets, e.g. to run folds on several GPUs in parallel |
 | `--folds N`, `--cv-epochs N` | Number of folds (default 5), epoch cap per fold (default 25) |
-| `--latency-warmup N`, `--latency-runs N` | Latency protocol (default 10 warm-up + 100 timed images) |
+| `--latency-warmup N`, `--latency-runs N` | Latency protocol (default 50 warm-up + 100 timed images) |
 
 What it computes:
 
