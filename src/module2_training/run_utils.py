@@ -112,6 +112,16 @@ def provenance():
     }
 
 
+def keep_awake():
+    """Stops Windows from sleeping while this process runs (idle sleep only; the display may still
+    turn off). Released automatically when the process exits. No-op on other platforms."""
+    if platform.system() != "Windows":
+        return
+    import ctypes
+    es_continuous, es_system_required = 0x80000000, 0x00000001
+    ctypes.windll.kernel32.SetThreadExecutionState(es_continuous | es_system_required)
+
+
 def warn_if_dirty(prov):
     if prov.get("git_dirty"):
         print("WARNING: uncommitted changes to tracked files -- this run is recorded as dirty and "
