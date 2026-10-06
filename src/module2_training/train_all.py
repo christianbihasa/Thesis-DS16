@@ -15,7 +15,7 @@ sys.path.insert(0, REPO_ROOT)
 from src.module1_preprocessing.preprocessing import build_loaders, class_weights, full_dataset, val_indices
 from src.module2_training import gates
 from src.module2_training.run_utils import (
-    checkpoint_dir, provenance, read_json, run_dir, set_seed, warn_if_dirty, write_json)
+    checkpoint_dir, keep_awake, provenance, read_json, run_dir, set_seed, warn_if_dirty, write_json)
 from src.module2_training.trainer import ModelTrainer
 
 # Binary classification target: healthy (0) vs. diseased (1). See
@@ -170,6 +170,7 @@ def main(config_name="A", seed=DEFAULT_SEED, tag=None, model_names=None, max_epo
     train_dir = run_dir(tag, "train")
     save_dir = checkpoint_dir(tag)
 
+    keep_awake()
     prov = provenance()
     warn_if_dirty(prov)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
