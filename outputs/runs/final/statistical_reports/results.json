@@ -1,0 +1,257 @@
+{
+  "metric_results": {
+    "cv_accuracy": {
+      "metric": "cv_accuracy",
+      "normality": {
+        "metric": "cv_accuracy",
+        "alpha": 0.05,
+        "per_model": {
+          "mobilenetv2": {
+            "statistic": 0.8400632953022281,
+            "p_value": 0.16509691210900473,
+            "is_normal": true
+          },
+          "resnet18": {
+            "statistic": 0.9579488227663028,
+            "p_value": 0.7936325663715035,
+            "is_normal": true
+          },
+          "vgg16": {
+            "statistic": 0.9589502042763677,
+            "p_value": 0.8006546009106832,
+            "is_normal": true
+          }
+        },
+        "overall_normal": true
+      },
+      "branch": "parametric",
+      "test": {
+        "metric": "cv_accuracy",
+        "f_statistic": 0.23007896475936368,
+        "p_value": 0.7995508086278754,
+        "significant": false,
+        "gg_epsilon": 0.6742695285964074,
+        "p_value_gg": 0.7192683595637126,
+        "significant_gg": false,
+        "tukey": null,
+        "paired_t_holm": null
+      }
+    },
+    "cv_f1": {
+      "metric": "cv_f1",
+      "normality": {
+        "metric": "cv_f1",
+        "alpha": 0.05,
+        "per_model": {
+          "mobilenetv2": {
+            "statistic": 0.821366772166962,
+            "p_value": 0.11963199903388888,
+            "is_normal": true
+          },
+          "resnet18": {
+            "statistic": 0.9289629113814845,
+            "p_value": 0.5893154729956098,
+            "is_normal": true
+          },
+          "vgg16": {
+            "statistic": 0.9716024254367072,
+            "p_value": 0.8854354808399261,
+            "is_normal": true
+          }
+        },
+        "overall_normal": true
+      },
+      "branch": "parametric",
+      "test": {
+        "metric": "cv_f1",
+        "f_statistic": 0.21841087472056925,
+        "p_value": 0.8084337831819645,
+        "significant": false,
+        "gg_epsilon": 0.6784735027996918,
+        "p_value_gg": 0.7292589519405188,
+        "significant_gg": false,
+        "tukey": null,
+        "paired_t_holm": null
+      }
+    },
+    "latency_ms": {
+      "metric": "latency_ms",
+      "normality": {
+        "metric": "latency_ms",
+        "alpha": 0.05,
+        "per_model": {
+          "mobilenetv2": {
+            "statistic": 0.7651186443430582,
+            "p_value": 2.3961159522897772e-11,
+            "is_normal": false
+          },
+          "resnet18": {
+            "statistic": 0.9630799305760315,
+            "p_value": 0.006707813225886557,
+            "is_normal": false
+          },
+          "vgg16": {
+            "statistic": 0.6803809944975396,
+            "p_value": 1.9266076501629405e-13,
+            "is_normal": false
+          }
+        },
+        "overall_normal": false
+      },
+      "branch": "non_parametric",
+      "test": {
+        "metric": "latency_ms",
+        "statistic": 200.0,
+        "p_value": 3.7200759760208177e-44,
+        "significant": true,
+        "nemenyi": {
+          "mobilenetv2|resnet18": 4.612199511200288e-12,
+          "mobilenetv2|vgg16": 4.612199511200288e-12,
+          "resnet18|vgg16": 0.0
+        }
+      }
+    }
+  },
+  "correlations": [
+    {
+      "pair": "params_vs_latency_ms",
+      "x": "params",
+      "y": "latency_ms",
+      "r": 0.9402356811043122,
+      "p_value": 0.22120918103991094,
+      "n": 3
+    },
+    {
+      "pair": "params_vs_accuracy",
+      "x": "params",
+      "y": "accuracy",
+      "r": -0.9981587670767906,
+      "p_value": 0.03863813412440644,
+      "n": 3
+    },
+    {
+      "pair": "size_mb_vs_latency_ms",
+      "x": "size_mb",
+      "y": "latency_ms",
+      "r": 0.9403260254426663,
+      "p_value": 0.22104021788930173,
+      "n": 3
+    },
+    {
+      "pair": "size_mb_vs_accuracy",
+      "x": "size_mb",
+      "y": "accuracy",
+      "r": -0.9981748302663941,
+      "p_value": 0.03846917097379761,
+      "n": 3
+    }
+  ],
+  "h01": {
+    "threshold": 0.95,
+    "primary_model": "mobilenetv2",
+    "test_accuracy": 0.9716713881019831,
+    "precision": 0.9479357260826716,
+    "recall": 0.9674160322617142,
+    "f1": 0.9572556427395138,
+    "specificity": 0.9674160322617142,
+    "wilson_ci": [
+      0.9643618617563133,
+      0.9775166540136476
+    ],
+    "ci_includes_threshold": false,
+    "cv_folds": 5,
+    "cv_accuracy_mean": 0.9700441157070434,
+    "cv_accuracy_std": 0.001675426133305244,
+    "reject_null": true,
+    "verdict": "H11 (acceptable performance)"
+  },
+  "h02": {
+    "primary_model": "mobilenetv2",
+    "comparisons": {
+      "resnet18": {
+        "params": {
+          "mobilenetv2": 2226434,
+          "resnet18": 11177538,
+          "lighter": true
+        },
+        "size_mb": {
+          "mobilenetv2": 8.72925853729248,
+          "resnet18": 42.71522045135498,
+          "lighter": true
+        }
+      },
+      "vgg16": {
+        "params": {
+          "mobilenetv2": 2226434,
+          "vgg16": 134268738,
+          "lighter": true
+        },
+        "size_mb": {
+          "mobilenetv2": 8.72925853729248,
+          "vgg16": 512.2061052322388,
+          "lighter": true
+        }
+      }
+    },
+    "reject_null": true,
+    "verdict": "H12 (more lightweight)"
+  },
+  "ranking": [
+    {
+      "model": "resnet18",
+      "accuracy": 0.9716713881019831,
+      "f1": 0.9573161462775198,
+      "params": 11177538,
+      "size_mb": 42.71522045135498,
+      "latency_ms_mean": 1.4297260000421375
+    },
+    {
+      "model": "mobilenetv2",
+      "accuracy": 0.9716713881019831,
+      "f1": 0.9572556427395138,
+      "params": 2226434,
+      "size_mb": 8.72925853729248,
+      "latency_ms_mean": 2.4034424999990733
+    },
+    {
+      "model": "vgg16",
+      "accuracy": 0.9664103601780656,
+      "f1": 0.9499176702399468,
+      "params": 134268738,
+      "size_mb": 512.2061052322388,
+      "latency_ms_mean": 4.77596149987221
+    }
+  ],
+  "mcnemar": {
+    "n_images": 2471,
+    "pairs": [
+      {
+        "model_a": "mobilenetv2",
+        "model_b": "resnet18",
+        "only_a_correct": 18,
+        "only_b_correct": 18,
+        "p_value": 1.0,
+        "p_holm": 1.0,
+        "reject": false
+      },
+      {
+        "model_a": "mobilenetv2",
+        "model_b": "vgg16",
+        "only_a_correct": 29,
+        "only_b_correct": 16,
+        "p_value": 0.07245426016254441,
+        "p_holm": 0.178751664054289,
+        "reject": false
+      },
+      {
+        "model_a": "resnet18",
+        "model_b": "vgg16",
+        "only_a_correct": 27,
+        "only_b_correct": 14,
+        "p_value": 0.05958388801809633,
+        "p_holm": 0.178751664054289,
+        "reject": false
+      }
+    ]
+  }
+}

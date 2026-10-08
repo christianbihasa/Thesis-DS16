@@ -1,0 +1,2 @@
+Report saved to: C:\Users\chris\Thesis-DS16\outputs\runs\final\statistical_reports\report.md
+Raw results saved to: C:\Users\chris\Thesis-DS16\outputs\runs\final\statistical_reports\results.json

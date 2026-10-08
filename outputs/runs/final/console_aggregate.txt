@@ -1,0 +1,3 @@
+Evaluating run 'final' on cuda | stages: aggregate | models: mobilenetv2, resnet18, vgg16
+
+Metrics saved to: C:\Users\chris\Thesis-DS16\outputs\runs\final\performance_metrics.json
