@@ -453,7 +453,37 @@ def collect_cv(tag, name, n_folds):
     }, None
 
 
-def stage_aggregate(tag, model_names, n_folds, device):
+def latency_from_repeats(name, repeat_tags):
+    """Scenario S16 (plan §9): when a measurement is unstable, it is re-measured several times and the
+    median of the repeats is reported. Each repeat's value per image is the mean of its two passes
+    (both model orders); the per-image series is the median of that across repeats, so Module 3 still
+    pairs models by image. The headline latency is the median of the repeats' means."""
+    repeats = [read_json(os.path.join(REPO_ROOT, "outputs", "runs", t, "latency", f"{name}.json"))
+               for t in repeat_tags]
+    per_repeat = [(np.array(r["pass1"]["samples"]) + np.array(r["pass2_reversed"]["samples"])) / 2
+                  for r in repeats]
+    per_image = np.median(np.stack(per_repeat), axis=0)
+    return {
+        "per_image": per_image.tolist(),
+        "repeat_means": [float(x.mean()) for x in per_repeat],
+        "median_of_repeat_means": float(np.median([x.mean() for x in per_repeat])),
+        "all_repeats_agree": all(r["passes_agree"] for r in repeats),
+        "settings": {**repeats[0]["settings"], "repeat_tags": list(repeat_tags)},
+    }
+
+
+def collect_seed_replicates(tag, name, seed_tags):
+    """Holdout accuracy/F1 of the same config trained with other seeds (reported as mean +/- std)."""
+    tags = [tag, *seed_tags]
+    metrics = [read_json(os.path.join(REPO_ROOT, "outputs", "runs", t, "holdout", f"{name}.json"))["test_metrics"]
+               for t in tags]
+    acc, f1 = [m["accuracy"] for m in metrics], [m["f1"] for m in metrics]
+    return {"tags": tags, "accuracy": acc, "f1": f1,
+            "accuracy_mean": float(np.mean(acc)), "accuracy_std": float(np.std(acc, ddof=1)),
+            "f1_mean": float(np.mean(f1)), "f1_std": float(np.std(f1, ddof=1))}
+
+
+def stage_aggregate(tag, model_names, n_folds, device, latency_repeat_tags=None, seed_tags=None):
     base = os.path.join(REPO_ROOT, "outputs", "runs", tag)
     models, missing_cv, prov = {}, [], None
     for name in model_names:
@@ -468,6 +498,37 @@ def stage_aggregate(tag, model_names, n_folds, device):
         if cv is None:
             missing_cv.append(f"{name} fold {missing_fold}")
 
+        profile = {
+            "params": latency["params"],
+            "size_mb": latency["size_mb"],
+            "latency_ms_mean": latency["pass1"]["mean"],
+            "latency_ms_std": latency["pass1"]["std"],
+            "latency_ms_median": latency["pass1"]["median"],
+            "latency_ms_iqr": latency["pass1"]["iqr"],
+            "latency_ms_samples": latency["pass1"]["samples"],
+            "latency_ms_repeat_reversed": latency["pass2_reversed"],
+            "latency_passes_agree": latency["passes_agree"],
+            "latency_settings": latency["settings"],
+            "latency_source": "single measurement (pass 1)",
+        }
+        if latency_repeat_tags:
+            rep = latency_from_repeats(name, latency_repeat_tags)
+            profile.update({
+                **{f"latency_ms_{k}": v for k, v in latency_stats(rep["per_image"]).items()},
+                "latency_ms_mean": rep["median_of_repeat_means"],
+                "latency_ms_samples": rep["per_image"],
+                "latency_ms_repeat_means": rep["repeat_means"],
+                "latency_passes_agree": rep["all_repeats_agree"],
+                "latency_settings": rep["settings"],
+                "latency_source": (f"median of {len(latency_repeat_tags)} repeats (scenario S16); per-image "
+                                   "samples are the per-image median across repeats of the two-pass mean"),
+                "latency_superseded_measurement": {
+                    "pass1": {k: v for k, v in latency["pass1"].items() if k != "samples"},
+                    "pass2_reversed": {k: v for k, v in latency["pass2_reversed"].items() if k != "samples"},
+                    "passes_agree": latency["passes_agree"],
+                },
+            })
+
         models[name] = {
             "test_metrics": holdout["test_metrics"],
             "per_class": holdout["per_class"],
@@ -478,19 +539,9 @@ def stage_aggregate(tag, model_names, n_folds, device):
             "per_crop": holdout["per_crop"],
             "gates": holdout["gates"],
             "checkpoint": holdout["checkpoint"],
-            "profile": {
-                "params": latency["params"],
-                "size_mb": latency["size_mb"],
-                "latency_ms_mean": latency["pass1"]["mean"],
-                "latency_ms_std": latency["pass1"]["std"],
-                "latency_ms_median": latency["pass1"]["median"],
-                "latency_ms_iqr": latency["pass1"]["iqr"],
-                "latency_ms_samples": latency["pass1"]["samples"],
-                "latency_ms_repeat_reversed": latency["pass2_reversed"],
-                "latency_passes_agree": latency["passes_agree"],
-                "latency_settings": latency["settings"],
-            },
+            "profile": profile,
             "cross_validation": cv,
+            "seed_replicates": collect_seed_replicates(tag, name, seed_tags) if seed_tags else None,
             "predictions": holdout["predictions"],
         }
 
@@ -533,7 +584,7 @@ def stage_aggregate(tag, model_names, n_folds, device):
 
 def main(tag, checkpoint_tag=None, config_name="A", seed=DEFAULT_SEED, model_names=None, stages=None,
          n_folds=N_FOLDS, fold_ids=None, cv_epochs=EPOCHS, latency_warmup=LATENCY_WARMUP,
-         latency_runs=LATENCY_RUNS):
+         latency_runs=LATENCY_RUNS, latency_repeat_tags=None, seed_tags=None):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     checkpoint_tag = checkpoint_tag or tag
     model_names = model_names or list(MODEL_BUILDERS)
@@ -552,7 +603,7 @@ def main(tag, checkpoint_tag=None, config_name="A", seed=DEFAULT_SEED, model_nam
     if "cv" in stages:
         stage_cv(tag, config_name, seed, model_names, n_folds, fold_ids, cv_epochs, device, prov)
     if "aggregate" in stages:
-        stage_aggregate(tag, list(MODEL_BUILDERS), n_folds, device)
+        stage_aggregate(tag, list(MODEL_BUILDERS), n_folds, device, latency_repeat_tags, seed_tags)
 
 
 if __name__ == "__main__":
@@ -572,6 +623,11 @@ if __name__ == "__main__":
     parser.add_argument("--cv-epochs", type=int, default=EPOCHS, help="Max epochs per CV fold (early stopping still applies).")
     parser.add_argument("--latency-warmup", type=int, default=LATENCY_WARMUP)
     parser.add_argument("--latency-runs", type=int, default=LATENCY_RUNS)
+    parser.add_argument("--latency-repeat-tags",
+                        help="Aggregate only: comma-separated tags of latency re-measurements (scenario S16); "
+                             "latency is then the median of these repeats.")
+    parser.add_argument("--seed-tags", help="Aggregate only: comma-separated tags of extra-seed holdout runs, "
+                                            "reported as mean +/- std alongside --tag.")
     args = parser.parse_args()
 
     chosen = [s for s in ("holdout", "latency", "cv", "aggregate") if getattr(args, s)]
@@ -586,4 +642,6 @@ if __name__ == "__main__":
 
     main(tag=args.tag, checkpoint_tag=args.checkpoint_tag, config_name=args.config, seed=args.seed,
          model_names=selected, stages=chosen, n_folds=args.folds, fold_ids=folds, cv_epochs=args.cv_epochs,
-         latency_warmup=args.latency_warmup, latency_runs=args.latency_runs)
+         latency_warmup=args.latency_warmup, latency_runs=args.latency_runs,
+         latency_repeat_tags=args.latency_repeat_tags.split(",") if args.latency_repeat_tags else None,
+         seed_tags=args.seed_tags.split(",") if args.seed_tags else None)
