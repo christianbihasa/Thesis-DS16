@@ -1,0 +1,86 @@
+
+$ -m src.module2_training.train_all --config A --seed 42 --tag abl-A-s42 --models mobilenetv2
+Run 'abl-A-s42': config A {'optimizer': 'adam', 'weight_decay': 0.0, 'scheduler': False, 'augment': False}, seed 42, max epochs 25
+Images from: cache | Class weights (healthy, diseased): [2.434943437576294, 0.6292027235031128]
+
+============================================================
+Training mobilenetv2
+============================================================
+Training on device: cuda
+Epoch 1/25 | Train Loss: 0.1553 Acc: 0.9300 | Val Loss: 0.1044 Acc: 0.9522 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 2/25 | Train Loss: 0.0831 Acc: 0.9660 | Val Loss: 0.0978 Acc: 0.9559 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 3/25 | Train Loss: 0.0714 Acc: 0.9709 | Val Loss: 0.0872 Acc: 0.9709 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 4/25 | Train Loss: 0.0539 Acc: 0.9784 | Val Loss: 0.0961 Acc: 0.9563 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [1/5]
+Epoch 5/25 | Train Loss: 0.0496 Acc: 0.9806 | Val Loss: 0.0899 Acc: 0.9684 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [2/5]
+Epoch 6/25 | Train Loss: 0.0495 Acc: 0.9807 | Val Loss: 0.1033 Acc: 0.9555 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [3/5]
+Epoch 7/25 | Train Loss: 0.0423 Acc: 0.9835 | Val Loss: 0.0773 Acc: 0.9717 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 8/25 | Train Loss: 0.0359 Acc: 0.9863 | Val Loss: 0.0966 Acc: 0.9745 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [1/5]
+Epoch 9/25 | Train Loss: 0.0320 Acc: 0.9871 | Val Loss: 0.0772 Acc: 0.9785 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 10/25 | Train Loss: 0.0299 Acc: 0.9886 | Val Loss: 0.0926 Acc: 0.9713 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [1/5]
+Epoch 11/25 | Train Loss: 0.0268 Acc: 0.9893 | Val Loss: 0.1239 Acc: 0.9765 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [2/5]
+Epoch 12/25 | Train Loss: 0.0279 Acc: 0.9901 | Val Loss: 0.1102 Acc: 0.9802 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [3/5]
+Epoch 13/25 | Train Loss: 0.0217 Acc: 0.9917 | Val Loss: 0.1186 Acc: 0.9709 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [4/5]
+Epoch 14/25 | Train Loss: 0.0221 Acc: 0.9918 | Val Loss: 0.1195 Acc: 0.9745 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [5/5]
+Early stopping at epoch 14: no val loss improvement for 5 epochs.
+Training complete in 643.6s | Best Val Loss: 0.0772 | Weights saved to: C:\Users\chris\Thesis-DS16\saved_models\abl-A-s42\mobilenetv2_best.pth
+  [PASS] mobilenetv2 G1_no_collapse: val acc at best epoch 0.9785 (class shares 0.1899/0.8101), best val loss 0.0772 (ln2 = 0.6931)
+  [PASS] mobilenetv2 G2_learned: best val loss 0.0772 (must be < 0.20)
+  [PASS] mobilenetv2 G3_thesis_target: first epoch with val acc >= 95%: 1
+  [PASS] mobilenetv2 G4_not_undertrained: 14 epochs run, best epoch 9
+
+Training outputs saved to: C:\Users\chris\Thesis-DS16\outputs\runs\abl-A-s42\train
+Checkpoints saved to: C:\Users\chris\Thesis-DS16\saved_models\abl-A-s42
+
+$ -m src.module2_training.train_all --config A --seed 42 --tag abl-A-s42 --models resnet18
+Run 'abl-A-s42': config A {'optimizer': 'adam', 'weight_decay': 0.0, 'scheduler': False, 'augment': False}, seed 42, max epochs 25
+Images from: cache | Class weights (healthy, diseased): [2.434943437576294, 0.6292027235031128]
+
+============================================================
+Training resnet18
+============================================================
+Training on device: cuda
+Epoch 1/25 | Train Loss: 0.1655 Acc: 0.9280 | Val Loss: 0.0885 Acc: 0.9623 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 2/25 | Train Loss: 0.0956 Acc: 0.9618 | Val Loss: 0.1247 Acc: 0.9478 | LR: 1e-04 | Target Pass? (>=95% val acc): No | Best (saved)?: No [1/5]
+Epoch 3/25 | Train Loss: 0.0817 Acc: 0.9670 | Val Loss: 0.1091 Acc: 0.9656 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [2/5]
+Epoch 4/25 | Train Loss: 0.0740 Acc: 0.9704 | Val Loss: 0.0918 Acc: 0.9729 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [3/5]
+Epoch 5/25 | Train Loss: 0.0592 Acc: 0.9765 | Val Loss: 0.0795 Acc: 0.9640 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 6/25 | Train Loss: 0.0488 Acc: 0.9809 | Val Loss: 0.0949 Acc: 0.9680 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [1/5]
+Epoch 7/25 | Train Loss: 0.0534 Acc: 0.9783 | Val Loss: 0.0880 Acc: 0.9741 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [2/5]
+Epoch 8/25 | Train Loss: 0.0471 Acc: 0.9821 | Val Loss: 0.0872 Acc: 0.9737 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [3/5]
+Epoch 9/25 | Train Loss: 0.0399 Acc: 0.9851 | Val Loss: 0.1422 Acc: 0.9676 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [4/5]
+Epoch 10/25 | Train Loss: 0.0488 Acc: 0.9805 | Val Loss: 0.1141 Acc: 0.9753 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [5/5]
+Early stopping at epoch 10: no val loss improvement for 5 epochs.
+Training complete in 369.3s | Best Val Loss: 0.0795 | Weights saved to: C:\Users\chris\Thesis-DS16\saved_models\abl-A-s42\resnet18_best.pth
+  [PASS] resnet18 G1_no_collapse: val acc at best epoch 0.9640 (class shares 0.1899/0.8101), best val loss 0.0795 (ln2 = 0.6931)
+  [PASS] resnet18 G2_learned: best val loss 0.0795 (must be < 0.20)
+  [PASS] resnet18 G3_thesis_target: first epoch with val acc >= 95%: 1
+  [PASS] resnet18 G4_not_undertrained: 10 epochs run, best epoch 5
+
+Training outputs saved to: C:\Users\chris\Thesis-DS16\outputs\runs\abl-A-s42\train
+Checkpoints saved to: C:\Users\chris\Thesis-DS16\saved_models\abl-A-s42
+
+$ -m src.module2_training.train_all --config A --seed 42 --tag abl-A-s42 --models vgg16
+Run 'abl-A-s42': config A {'optimizer': 'adam', 'weight_decay': 0.0, 'scheduler': False, 'augment': False}, seed 42, max epochs 25
+Images from: cache | Class weights (healthy, diseased): [2.434943437576294, 0.6292027235031128]
+
+============================================================
+Training vgg16
+============================================================
+Training on device: cuda
+Epoch 1/25 | Train Loss: 0.2993 Acc: 0.8510 | Val Loss: 0.3212 Acc: 0.8283 | LR: 1e-04 | Target Pass? (>=95% val acc): No | Best (saved)?: Yes [0/5]
+Epoch 2/25 | Train Loss: 0.1558 Acc: 0.9371 | Val Loss: 0.1107 Acc: 0.9644 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 3/25 | Train Loss: 0.1058 Acc: 0.9607 | Val Loss: 0.0893 Acc: 0.9656 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 4/25 | Train Loss: 0.0827 Acc: 0.9699 | Val Loss: 0.1165 Acc: 0.9615 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [1/5]
+Epoch 5/25 | Train Loss: 0.0715 Acc: 0.9739 | Val Loss: 0.1047 Acc: 0.9688 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [2/5]
+Epoch 6/25 | Train Loss: 0.0673 Acc: 0.9741 | Val Loss: 0.1139 Acc: 0.9729 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [3/5]
+Epoch 7/25 | Train Loss: 0.0725 Acc: 0.9747 | Val Loss: 0.0990 Acc: 0.9611 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [4/5]
+Epoch 8/25 | Train Loss: 0.0526 Acc: 0.9809 | Val Loss: 0.1033 Acc: 0.9765 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [5/5]
+Early stopping at epoch 8: no val loss improvement for 5 epochs.
+Training complete in 1748.4s | Best Val Loss: 0.0893 | Weights saved to: C:\Users\chris\Thesis-DS16\saved_models\abl-A-s42\vgg16_best.pth
+  [PASS] vgg16 G1_no_collapse: val acc at best epoch 0.9656 (class shares 0.1899/0.8101), best val loss 0.0893 (ln2 = 0.6931)
+  [PASS] vgg16 G2_learned: best val loss 0.0893 (must be < 0.20)
+  [PASS] vgg16 G3_thesis_target: first epoch with val acc >= 95%: 2
+  [PASS] vgg16 G4_not_undertrained: 8 epochs run, best epoch 3
+
+Training outputs saved to: C:\Users\chris\Thesis-DS16\outputs\runs\abl-A-s42\train
+Checkpoints saved to: C:\Users\chris\Thesis-DS16\saved_models\abl-A-s42
