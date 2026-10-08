@@ -1,0 +1,38 @@
+Evaluating run 'final' on cuda | stages: holdout, latency | models: mobilenetv2, resnet18, vgg16
+
+============================================================
+Holdout: mobilenetv2
+============================================================
+Test  Acc: 0.9717 [95% CI 0.9644, 0.9775] | Prec: 0.9479 | Rec: 0.9674 | F1: 0.9573 | Spec: 0.9674
+  coconut  n=1075 (10 healthy) acc=0.9991 healthy recall=1.000 (n=10)
+  corn     n= 438 (191 healthy) acc=0.9954 healthy recall=0.990 (n=191)
+  rice     n= 958 (302 healthy) acc=0.9301 healthy recall=0.940 (n=302)
+  [PASS] mobilenetv2 G5_both_classes: healthy recall 0.9602, diseased recall 0.9746 (both >= 0.80)
+  [PASS] mobilenetv2 G6_same_test_set: fingerprint matches; y_true matches the LR sweep
+
+============================================================
+Holdout: resnet18
+============================================================
+Test  Acc: 0.9717 [95% CI 0.9644, 0.9775] | Prec: 0.9474 | Rec: 0.9682 | F1: 0.9573 | Spec: 0.9682
+  coconut  n=1075 (10 healthy) acc=0.9991 healthy recall=1.000 (n=10)
+  corn     n= 438 (191 healthy) acc=0.9954 healthy recall=1.000 (n=191)
+  rice     n= 958 (302 healthy) acc=0.9301 healthy recall=0.937 (n=302)
+  [PASS] resnet18 G5_both_classes: healthy recall 0.9622, diseased recall 0.9741 (both >= 0.80)
+  [PASS] resnet18 G6_same_test_set: fingerprint matches; y_true matches the LR sweep
+
+============================================================
+Holdout: vgg16
+============================================================
+Test  Acc: 0.9664 [95% CI 0.9586, 0.9728] | Prec: 0.9362 | Rec: 0.9656 | F1: 0.9499 | Spec: 0.9656
+  coconut  n=1075 (10 healthy) acc=0.9981 healthy recall=1.000 (n=10)
+  corn     n= 438 (191 healthy) acc=0.9932 healthy recall=0.995 (n=191)
+  rice     n= 958 (302 healthy) acc=0.9186 healthy recall=0.944 (n=302)
+  [PASS] vgg16 G5_both_classes: healthy recall 0.9642, diseased recall 0.9670 (both >= 0.80)
+  [PASS] vgg16 G6_same_test_set: fingerprint matches; y_true matches the LR sweep
+Latency pass1           mobilenetv2  2.311 ms/image
+Latency pass1           resnet18     1.383 ms/image
+Latency pass1           vgg16        4.766 ms/image
+Latency pass2_reversed  vgg16        4.769 ms/image
+Latency pass2_reversed  resnet18     1.332 ms/image
+Latency pass2_reversed  mobilenetv2  2.345 ms/image
+WARNING: resnet18 latency differs between passes by more than 1 std (1.383 vs 1.332 ms) -- see scenario S16.
