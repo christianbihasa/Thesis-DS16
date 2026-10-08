@@ -235,6 +235,27 @@ def render_markdown(payload, metric_results, correlation_rows, h01, h02, ranking
         )
     lines.append("")
 
+    sources = {e["profile"].get("latency_source") for e in payload["models"].values()} - {None}
+    if sources:
+        lines.append(f"Latency: {'; '.join(sorted(sources))}.")
+        lines.append("")
+
+    seeds = {m: e["seed_replicates"] for m, e in payload["models"].items() if e.get("seed_replicates")}
+    if seeds:
+        tags = next(iter(seeds.values()))["tags"]
+        lines.append("## Holdout Across Training Seeds")
+        lines.append("")
+        lines.append(f"Same configuration retrained with different seeds ({', '.join(tags)}); the hypothesis "
+                     "verdicts above use the first run only.")
+        lines.append("")
+        lines.append("| Model | " + " | ".join(f"Acc ({t})" for t in tags) + " | Acc mean +/- std | F1 mean +/- std |")
+        lines.append("|---|" + "---|" * len(tags) + "---|---|")
+        for model, r in seeds.items():
+            lines.append(f"| {model} | " + " | ".join(f"{a:.4f}" for a in r["accuracy"]) +
+                         f" | {r['accuracy_mean']:.4f} +/- {r['accuracy_std']:.4f} | "
+                         f"{r['f1_mean']:.4f} +/- {r['f1_std']:.4f} |")
+        lines.append("")
+
     lines.append("## Per-Metric Statistical Tests")
     lines.append("")
     for metric, result in metric_results.items():
