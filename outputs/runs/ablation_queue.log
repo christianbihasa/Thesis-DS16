@@ -1,0 +1,50 @@
+2026-10-08 12:45:28 QUEUE_START pid=9660
+2026-10-08 12:45:28 START abl-A-s42 mobilenetv2 attempt 1
+2026-10-08 12:56:27 DONE abl-A-s42 mobilenetv2 in 11.0 min
+2026-10-08 12:56:27 START abl-A-s42 resnet18 attempt 1
+2026-10-08 13:02:44 DONE abl-A-s42 resnet18 in 6.3 min
+2026-10-08 13:02:44 START abl-A-s42 vgg16 attempt 1
+2026-10-08 13:32:01 DONE abl-A-s42 vgg16 in 29.3 min
+2026-10-08 13:32:01 START abl-A-s43 mobilenetv2 attempt 1
+2026-10-08 13:42:52 DONE abl-A-s43 mobilenetv2 in 10.8 min
+2026-10-08 13:42:52 START abl-A-s43 resnet18 attempt 1
+2026-10-08 13:52:05 DONE abl-A-s43 resnet18 in 9.2 min
+2026-10-08 13:52:05 START abl-A-s43 vgg16 attempt 1
+2026-10-08 14:32:11 DONE abl-A-s43 vgg16 in 40.1 min
+2026-10-08 14:32:11 START abl-B-s42 mobilenetv2 attempt 1
+2026-10-08 14:38:33 DONE abl-B-s42 mobilenetv2 in 6.4 min
+2026-10-08 14:38:33 START abl-B-s42 resnet18 attempt 1
+2026-10-08 14:44:51 DONE abl-B-s42 resnet18 in 6.3 min
+2026-10-08 14:44:51 START abl-B-s42 vgg16 attempt 1
+2026-10-08 15:14:09 DONE abl-B-s42 vgg16 in 29.3 min
+2026-10-08 15:14:09 START abl-C-s42 mobilenetv2 attempt 1
+2026-10-08 15:33:18 DONE abl-C-s42 mobilenetv2 in 19.1 min
+2026-10-08 15:33:18 START abl-C-s42 resnet18 attempt 1
+2026-10-08 15:46:46 DONE abl-C-s42 resnet18 in 13.5 min
+2026-10-08 15:46:46 START abl-C-s42 vgg16 attempt 1
+2026-10-08 17:18:34 DONE abl-C-s42 vgg16 in 91.8 min
+2026-10-08 17:18:34 START compare_ablation
+2026-10-08 17:18:36 DONE compare_ablation rc=0
+2026-10-08 17:18:36 QUEUE_END
+2026-10-08 18:35:45 QUEUE_START pid=1052
+2026-10-08 18:35:45 SKIP abl-A-s42 mobilenetv2 (already finished)
+2026-10-08 18:35:45 SKIP abl-A-s42 resnet18 (already finished)
+2026-10-08 18:35:45 SKIP abl-A-s42 vgg16 (already finished)
+2026-10-08 18:35:45 SKIP abl-A-s43 mobilenetv2 (already finished)
+2026-10-08 18:35:45 SKIP abl-A-s43 resnet18 (already finished)
+2026-10-08 18:35:45 SKIP abl-A-s43 vgg16 (already finished)
+2026-10-08 18:35:45 SKIP abl-B-s42 mobilenetv2 (already finished)
+2026-10-08 18:35:45 SKIP abl-B-s42 resnet18 (already finished)
+2026-10-08 18:35:45 SKIP abl-B-s42 vgg16 (already finished)
+2026-10-08 18:35:45 SKIP abl-C-s42 mobilenetv2 (already finished)
+2026-10-08 18:35:45 SKIP abl-C-s42 resnet18 (already finished)
+2026-10-08 18:35:45 SKIP abl-C-s42 vgg16 (already finished)
+2026-10-08 18:35:45 START abl-C-s43 mobilenetv2 attempt 1
+2026-10-08 18:52:00 DONE abl-C-s43 mobilenetv2 in 16.2 min
+2026-10-08 18:52:00 START abl-C-s43 resnet18 attempt 1
+2026-10-08 19:04:21 DONE abl-C-s43 resnet18 in 12.3 min
+2026-10-08 19:04:21 START abl-C-s43 vgg16 attempt 1
+2026-10-08 19:59:32 DONE abl-C-s43 vgg16 in 55.2 min
+2026-10-08 19:59:32 START compare_ablation
+2026-10-08 19:59:34 DONE compare_ablation rc=0
+2026-10-08 19:59:34 QUEUE_END

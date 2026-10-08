@@ -1,0 +1,8 @@
+
+$ -m src.module2_training.compare_ablation
+Winner: config C (borderline: run a second seed of C)
+Summary written to C:\Users\chris\Thesis-DS16\outputs\reports\ablation\ablation_summary.md
+
+$ -m src.module2_training.compare_ablation
+Winner: config C
+Summary written to C:\Users\chris\Thesis-DS16\outputs\reports\ablation\ablation_summary.md
