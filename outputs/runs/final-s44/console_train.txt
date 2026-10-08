@@ -1,0 +1,122 @@
+
+$ -m src.module2_training.train_all --config C --seed 44 --tag final-s44 --models mobilenetv2
+Run 'final-s44': config C {'optimizer': 'adamw', 'weight_decay': 0.01, 'scheduler': True, 'augment': True}, seed 44, max epochs 25
+Images from: cache | Class weights (healthy, diseased): [2.434943437576294, 0.6292027235031128]
+
+============================================================
+Training mobilenetv2
+============================================================
+Training on device: cuda
+Epoch 1/25 | Train Loss: 0.2004 Acc: 0.9103 | Val Loss: 0.1400 Acc: 0.9308 | LR: 1e-04 | Target Pass? (>=95% val acc): No | Best (saved)?: Yes [0/5]
+Epoch 2/25 | Train Loss: 0.1269 Acc: 0.9485 | Val Loss: 0.1000 Acc: 0.9583 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 3/25 | Train Loss: 0.1071 Acc: 0.9571 | Val Loss: 0.0988 Acc: 0.9514 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 4/25 | Train Loss: 0.1032 Acc: 0.9583 | Val Loss: 0.0875 Acc: 0.9623 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 5/25 | Train Loss: 0.0948 Acc: 0.9620 | Val Loss: 0.0926 Acc: 0.9603 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [1/5]
+Epoch 6/25 | Train Loss: 0.0862 Acc: 0.9649 | Val Loss: 0.0995 Acc: 0.9490 | LR: 1e-04 | Target Pass? (>=95% val acc): No | Best (saved)?: No [2/5]
+Epoch 7/25 | Train Loss: 0.0739 Acc: 0.9694 | Val Loss: 0.0679 Acc: 0.9721 | LR: 1e-05 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 8/25 | Train Loss: 0.0635 Acc: 0.9744 | Val Loss: 0.0655 Acc: 0.9761 | LR: 1e-05 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 9/25 | Train Loss: 0.0626 Acc: 0.9745 | Val Loss: 0.0671 Acc: 0.9721 | LR: 1e-05 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [1/5]
+Epoch 10/25 | Train Loss: 0.0583 Acc: 0.9759 | Val Loss: 0.0654 Acc: 0.9761 | LR: 1e-05 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 11/25 | Train Loss: 0.0545 Acc: 0.9773 | Val Loss: 0.0689 Acc: 0.9757 | LR: 1e-05 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [1/5]
+Epoch 12/25 | Train Loss: 0.0540 Acc: 0.9790 | Val Loss: 0.0676 Acc: 0.9741 | LR: 1e-05 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [2/5]
+Epoch 13/25 | Train Loss: 0.0514 Acc: 0.9783 | Val Loss: 0.0664 Acc: 0.9741 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [3/5]
+Epoch 14/25 | Train Loss: 0.0511 Acc: 0.9790 | Val Loss: 0.0640 Acc: 0.9733 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 15/25 | Train Loss: 0.0511 Acc: 0.9788 | Val Loss: 0.0641 Acc: 0.9753 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [1/5]
+Epoch 16/25 | Train Loss: 0.0533 Acc: 0.9785 | Val Loss: 0.0663 Acc: 0.9729 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [2/5]
+Epoch 17/25 | Train Loss: 0.0501 Acc: 0.9800 | Val Loss: 0.0651 Acc: 0.9725 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [3/5]
+Epoch 18/25 | Train Loss: 0.0510 Acc: 0.9788 | Val Loss: 0.0662 Acc: 0.9741 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [4/5]
+Epoch 19/25 | Train Loss: 0.0502 Acc: 0.9804 | Val Loss: 0.0648 Acc: 0.9757 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [5/5]
+Early stopping at epoch 19: no val loss improvement for 5 epochs.
+Training complete in 875.0s | Best Val Loss: 0.0640 | Weights saved to: C:\Users\chris\Thesis-DS16\saved_models\final-s44\mobilenetv2_best.pth
+  [PASS] mobilenetv2 G1_no_collapse: val acc at best epoch 0.9733 (class shares 0.1899/0.8101), best val loss 0.0640 (ln2 = 0.6931)
+  [PASS] mobilenetv2 G2_learned: best val loss 0.0640 (must be < 0.20)
+  [PASS] mobilenetv2 G3_thesis_target: first epoch with val acc >= 95%: 2
+  [PASS] mobilenetv2 G4_not_undertrained: 19 epochs run, best epoch 14
+
+Training outputs saved to: C:\Users\chris\Thesis-DS16\outputs\runs\final-s44\train
+Checkpoints saved to: C:\Users\chris\Thesis-DS16\saved_models\final-s44
+
+$ -m src.module2_training.train_all --config C --seed 44 --tag final-s44 --models resnet18
+Run 'final-s44': config C {'optimizer': 'adamw', 'weight_decay': 0.01, 'scheduler': True, 'augment': True}, seed 44, max epochs 25
+Images from: cache | Class weights (healthy, diseased): [2.434943437576294, 0.6292027235031128]
+
+============================================================
+Training resnet18
+============================================================
+Training on device: cuda
+Epoch 1/25 | Train Loss: 0.2157 Acc: 0.8986 | Val Loss: 0.1258 Acc: 0.9437 | LR: 1e-04 | Target Pass? (>=95% val acc): No | Best (saved)?: Yes [0/5]
+Epoch 2/25 | Train Loss: 0.1376 Acc: 0.9425 | Val Loss: 0.1139 Acc: 0.9457 | LR: 1e-04 | Target Pass? (>=95% val acc): No | Best (saved)?: Yes [0/5]
+Epoch 3/25 | Train Loss: 0.1253 Acc: 0.9484 | Val Loss: 0.1152 Acc: 0.9437 | LR: 1e-04 | Target Pass? (>=95% val acc): No | Best (saved)?: No [1/5]
+Epoch 4/25 | Train Loss: 0.1140 Acc: 0.9540 | Val Loss: 0.0897 Acc: 0.9684 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 5/25 | Train Loss: 0.1008 Acc: 0.9580 | Val Loss: 0.0945 Acc: 0.9595 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [1/5]
+Epoch 6/25 | Train Loss: 0.0949 Acc: 0.9629 | Val Loss: 0.0842 Acc: 0.9587 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 7/25 | Train Loss: 0.0956 Acc: 0.9598 | Val Loss: 0.0954 Acc: 0.9660 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [1/5]
+Epoch 8/25 | Train Loss: 0.0907 Acc: 0.9641 | Val Loss: 0.0909 Acc: 0.9709 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [2/5]
+Epoch 9/25 | Train Loss: 0.0676 Acc: 0.9740 | Val Loss: 0.0707 Acc: 0.9717 | LR: 1e-05 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 10/25 | Train Loss: 0.0641 Acc: 0.9746 | Val Loss: 0.0654 Acc: 0.9717 | LR: 1e-05 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 11/25 | Train Loss: 0.0591 Acc: 0.9767 | Val Loss: 0.0667 Acc: 0.9737 | LR: 1e-05 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [1/5]
+Epoch 12/25 | Train Loss: 0.0562 Acc: 0.9771 | Val Loss: 0.0636 Acc: 0.9749 | LR: 1e-05 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 13/25 | Train Loss: 0.0566 Acc: 0.9770 | Val Loss: 0.0671 Acc: 0.9749 | LR: 1e-05 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [1/5]
+Epoch 14/25 | Train Loss: 0.0544 Acc: 0.9783 | Val Loss: 0.0653 Acc: 0.9717 | LR: 1e-05 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [2/5]
+Epoch 15/25 | Train Loss: 0.0513 Acc: 0.9798 | Val Loss: 0.0646 Acc: 0.9741 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [3/5]
+Epoch 16/25 | Train Loss: 0.0512 Acc: 0.9795 | Val Loss: 0.0627 Acc: 0.9745 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 17/25 | Train Loss: 0.0493 Acc: 0.9800 | Val Loss: 0.0628 Acc: 0.9749 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [1/5]
+Epoch 18/25 | Train Loss: 0.0490 Acc: 0.9797 | Val Loss: 0.0617 Acc: 0.9753 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 19/25 | Train Loss: 0.0510 Acc: 0.9799 | Val Loss: 0.0617 Acc: 0.9737 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 20/25 | Train Loss: 0.0504 Acc: 0.9804 | Val Loss: 0.0625 Acc: 0.9733 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [1/5]
+Epoch 21/25 | Train Loss: 0.0485 Acc: 0.9800 | Val Loss: 0.0639 Acc: 0.9737 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [2/5]
+Epoch 22/25 | Train Loss: 0.0478 Acc: 0.9803 | Val Loss: 0.0613 Acc: 0.9757 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 23/25 | Train Loss: 0.0506 Acc: 0.9799 | Val Loss: 0.0625 Acc: 0.9741 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [1/5]
+Epoch 24/25 | Train Loss: 0.0493 Acc: 0.9793 | Val Loss: 0.0620 Acc: 0.9733 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [2/5]
+Epoch 25/25 | Train Loss: 0.0476 Acc: 0.9813 | Val Loss: 0.0627 Acc: 0.9753 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [3/5]
+Training complete in 912.9s | Best Val Loss: 0.0613 | Weights saved to: C:\Users\chris\Thesis-DS16\saved_models\final-s44\resnet18_best.pth
+  [PASS] resnet18 G1_no_collapse: val acc at best epoch 0.9757 (class shares 0.1899/0.8101), best val loss 0.0613 (ln2 = 0.6931)
+  [PASS] resnet18 G2_learned: best val loss 0.0613 (must be < 0.20)
+  [PASS] resnet18 G3_thesis_target: first epoch with val acc >= 95%: 4
+  [PASS] resnet18 G4_not_undertrained: 25 epochs run, best epoch 22
+
+Training outputs saved to: C:\Users\chris\Thesis-DS16\outputs\runs\final-s44\train
+Checkpoints saved to: C:\Users\chris\Thesis-DS16\saved_models\final-s44
+
+$ -m src.module2_training.train_all --config C --seed 44 --tag final-s44 --models vgg16
+Run 'final-s44': config C {'optimizer': 'adamw', 'weight_decay': 0.01, 'scheduler': True, 'augment': True}, seed 44, max epochs 25
+Images from: cache | Class weights (healthy, diseased): [2.434943437576294, 0.6292027235031128]
+
+============================================================
+Training vgg16
+============================================================
+Training on device: cuda
+Epoch 1/25 | Train Loss: 0.3671 Acc: 0.8201 | Val Loss: 0.1733 Acc: 0.9227 | LR: 1e-04 | Target Pass? (>=95% val acc): No | Best (saved)?: Yes [0/5]
+Epoch 2/25 | Train Loss: 0.1862 Acc: 0.9240 | Val Loss: 0.1497 Acc: 0.9538 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 3/25 | Train Loss: 0.1460 Acc: 0.9454 | Val Loss: 0.1293 Acc: 0.9393 | LR: 1e-04 | Target Pass? (>=95% val acc): No | Best (saved)?: Yes [0/5]
+Epoch 4/25 | Train Loss: 0.1341 Acc: 0.9520 | Val Loss: 0.1217 Acc: 0.9526 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 5/25 | Train Loss: 0.1164 Acc: 0.9577 | Val Loss: 0.1177 Acc: 0.9595 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 6/25 | Train Loss: 0.1080 Acc: 0.9587 | Val Loss: 0.1044 Acc: 0.9571 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 7/25 | Train Loss: 0.1045 Acc: 0.9626 | Val Loss: 0.0922 Acc: 0.9615 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 8/25 | Train Loss: 0.1062 Acc: 0.9621 | Val Loss: 0.1220 Acc: 0.9632 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [1/5]
+Epoch 9/25 | Train Loss: 0.0954 Acc: 0.9643 | Val Loss: 0.1010 Acc: 0.9648 | LR: 1e-04 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [2/5]
+Epoch 10/25 | Train Loss: 0.0727 Acc: 0.9728 | Val Loss: 0.0832 Acc: 0.9688 | LR: 1e-05 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 11/25 | Train Loss: 0.0638 Acc: 0.9755 | Val Loss: 0.0806 Acc: 0.9692 | LR: 1e-05 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 12/25 | Train Loss: 0.0572 Acc: 0.9781 | Val Loss: 0.0772 Acc: 0.9721 | LR: 1e-05 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 13/25 | Train Loss: 0.0571 Acc: 0.9779 | Val Loss: 0.0775 Acc: 0.9709 | LR: 1e-05 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [1/5]
+Epoch 14/25 | Train Loss: 0.0518 Acc: 0.9801 | Val Loss: 0.0761 Acc: 0.9749 | LR: 1e-05 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 15/25 | Train Loss: 0.0518 Acc: 0.9794 | Val Loss: 0.0829 Acc: 0.9773 | LR: 1e-05 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [1/5]
+Epoch 16/25 | Train Loss: 0.0492 Acc: 0.9807 | Val Loss: 0.0784 Acc: 0.9737 | LR: 1e-05 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [2/5]
+Epoch 17/25 | Train Loss: 0.0470 Acc: 0.9819 | Val Loss: 0.0765 Acc: 0.9741 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [3/5]
+Epoch 18/25 | Train Loss: 0.0462 Acc: 0.9818 | Val Loss: 0.0756 Acc: 0.9741 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 19/25 | Train Loss: 0.0428 Acc: 0.9826 | Val Loss: 0.0761 Acc: 0.9745 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [1/5]
+Epoch 20/25 | Train Loss: 0.0465 Acc: 0.9823 | Val Loss: 0.0753 Acc: 0.9745 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: Yes [0/5]
+Epoch 21/25 | Train Loss: 0.0429 Acc: 0.9830 | Val Loss: 0.0761 Acc: 0.9749 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [1/5]
+Epoch 22/25 | Train Loss: 0.0440 Acc: 0.9820 | Val Loss: 0.0765 Acc: 0.9749 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [2/5]
+Epoch 23/25 | Train Loss: 0.0450 Acc: 0.9827 | Val Loss: 0.0756 Acc: 0.9745 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [3/5]
+Epoch 24/25 | Train Loss: 0.0428 Acc: 0.9835 | Val Loss: 0.0755 Acc: 0.9753 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [4/5]
+Epoch 25/25 | Train Loss: 0.0443 Acc: 0.9835 | Val Loss: 0.0756 Acc: 0.9753 | LR: 1e-06 | Target Pass? (>=95% val acc): Yes | Best (saved)?: No [5/5]
+Early stopping at epoch 25: no val loss improvement for 5 epochs.
+Training complete in 5489.3s | Best Val Loss: 0.0753 | Weights saved to: C:\Users\chris\Thesis-DS16\saved_models\final-s44\vgg16_best.pth
+  [PASS] vgg16 G1_no_collapse: val acc at best epoch 0.9745 (class shares 0.1899/0.8101), best val loss 0.0753 (ln2 = 0.6931)
+  [PASS] vgg16 G2_learned: best val loss 0.0753 (must be < 0.20)
+  [PASS] vgg16 G3_thesis_target: first epoch with val acc >= 95%: 2
+  [PASS] vgg16 G4_not_undertrained: 25 epochs run, best epoch 20
+
+Training outputs saved to: C:\Users\chris\Thesis-DS16\outputs\runs\final-s44\train
+Checkpoints saved to: C:\Users\chris\Thesis-DS16\saved_models\final-s44
