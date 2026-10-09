@@ -1,0 +1,4 @@
+2026-10-09 04:23:37 QUEUE_START pid=19692 (waiting for step 4 to finish)
+2026-10-09 06:26:37 START vgg16 fold 5 cap 35 attempt 1
+2026-10-09 08:09:15 DONE vgg16 fold 5 cap 35 in 102.6 min
+2026-10-09 08:09:15 QUEUE_END
