@@ -11,19 +11,21 @@ Classes: ['healthy', 'diseased'] | Device used for evaluation: cuda
 - **Verdict: H11 (acceptable performance)** (primary evidence: holdout point estimate)
 
 ### H02 / H12 — Lightweight comparison
-- vs resnet18: params 2,226,434 vs 11,177,538 (lighter); size 8.73MB vs 42.72MB (lighter)
-- vs vgg16: params 2,226,434 vs 134,268,738 (lighter); size 8.73MB vs 512.21MB (lighter)
-- **Verdict: H12 (more lightweight)** (descriptive comparison; see latency_ms below for the tested distribution)
+- vs resnet18: params 2,226,434 vs 11,177,538 (lighter); size 8.73MB vs 42.72MB (lighter); GFLOPs/image 0.599 vs 3.627 (lighter)
+- vs vgg16: params 2,226,434 vs 134,268,738 (lighter); size 8.73MB vs 512.21MB (lighter); GFLOPs/image 0.599 vs 30.932 (lighter)
+- **Verdict: H12 (more lightweight)** (descriptive comparison; see latency_ms / cpu_latency_ms below for the tested distributions)
 
 ## Model Ranking (by test accuracy, then F1)
 
-| Rank | Model | Accuracy | F1 | Params | Size (MB) | Latency (ms/img) |
-|---|---|---|---|---|---|---|
-| 1 | resnet18 | 0.9717 | 0.9573 | 11,177,538 | 42.72 | 1.430 |
-| 2 | mobilenetv2 | 0.9717 | 0.9573 | 2,226,434 | 8.73 | 2.403 |
-| 3 | vgg16 | 0.9664 | 0.9499 | 134,268,738 | 512.21 | 4.776 |
+| Rank | Model | Accuracy | F1 | Params | Size (MB) | Latency (ms/img) | GFLOPs/img | CPU latency (ms/img) |
+|---|---|---|---|---|---|---|---|---|
+| 1 | resnet18 | 0.9717 | 0.9573 | 11,177,538 | 42.72 | 1.430 | 3.627 | 27.651 |
+| 2 | mobilenetv2 | 0.9717 | 0.9573 | 2,226,434 | 8.73 | 2.403 | 0.599 | 14.952 |
+| 3 | vgg16 | 0.9664 | 0.9499 | 134,268,738 | 512.21 | 4.776 | 30.932 | 198.157 |
 
 Latency: median of 3 repeats (scenario S16); per-image samples are the per-image median across repeats of the two-pass mean.
+
+CPU latency: batch size 1, 4 threads, 50 warm-up + 100 timed images, first of two passes in opposite model orders. FLOPs: one 224x224 image (a multiply-add counts as 2).
 
 ## Holdout Across Training Seeds
 
@@ -72,6 +74,22 @@ Same configuration retrained with different seeds (final, final-s43, final-s44);
 | mobilenetv2 vs resnet18 | 4.612e-12 |
 | mobilenetv2 vs vgg16 | 4.612e-12 |
 | resnet18 vs vgg16 | 0 |
+
+### cpu_latency_ms
+**Shapiro-Wilk (alpha=0.05):**
+- mobilenetv2: W=0.9415, p=0.0002389, not normal
+- resnet18: W=0.9514, p=0.001029, not normal
+- vgg16: W=0.9696, p=0.02062, not normal
+- Overall: NOT normal -> branch = **non_parametric**
+
+**Friedman test:** chi2=200.0000, p=3.72e-44, significant
+
+**Nemenyi post-hoc (pairwise p-values):**
+| Pair | p-value |
+|---|---|
+| mobilenetv2 vs resnet18 | 4.612e-12 |
+| mobilenetv2 vs vgg16 | 0 |
+| resnet18 vs vgg16 | 4.612e-12 |
 
 ## Holdout McNemar Tests (exact, Holm-corrected)
 
