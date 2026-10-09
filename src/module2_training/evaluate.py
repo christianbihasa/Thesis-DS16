@@ -13,6 +13,7 @@ Outputs go to outputs/runs/<tag>/; checkpoints are read from saved_models/<check
 
 import argparse
 import os
+import platform
 import sys
 import tempfile
 import time
@@ -68,6 +69,7 @@ CV_SEED = SPLIT_SEED    # Fold assignment and each fold's inner validation split
 CV_VAL_FRACTION = 0.1   # Share of each CV training fold held out for early stopping / best-weight selection.
 LATENCY_WARMUP = 50     # D8: the sweep's first ~28 timed samples after a 10-image warm-up were still slow.
 LATENCY_RUNS = 100
+CPU_THREADS = 4         # Plan D7: fixed thread count so CPU latency is reproducible (closer to a phone than all cores).
 
 
 # ---------------------------------------------------------------------------
@@ -319,6 +321,54 @@ def stage_latency(tag, checkpoint_tag, model_names, device, warmup, runs, prov):
                   f"({p1['mean']:.3f} vs {p2['mean']:.3f} ms) -- see scenario S16.")
 
 
+def count_flops(model, sample):
+    """Floating-point operations for one image (a multiply-add counts as 2, so MACs = FLOPs / 2)."""
+    from torch.utils.flop_counter import FlopCounterMode
+    with FlopCounterMode(display=False) as counter, torch.inference_mode():
+        model(sample)
+    return int(counter.get_total_flops())
+
+
+def stage_cpu_profile(tag, checkpoint_tag, model_names, warmup, runs, threads, prov):
+    """Supplementary computational profile (plan D7): FLOPs per image and batch-size-1 CPU latency
+    with a fixed thread count, measured like the GPU stage -- all models back to back, then again in
+    reverse order (scenario S16 check)."""
+    torch.set_num_threads(threads)
+    device = torch.device("cpu")
+    n_images = min(runs, len(test_dataset))
+    samples = [test_dataset[i][0].unsqueeze(0) for i in range(n_images)]
+    passes = {name: {} for name in model_names}
+
+    for pass_name, order in (("pass1", model_names), ("pass2_reversed", list(reversed(model_names)))):
+        for name in order:
+            model, checkpoint_path = load_saved_model(name, device, checkpoint_tag)
+            if "flops" not in passes[name]:
+                passes[name]["flops"] = count_flops(model, samples[0])
+            passes[name][pass_name] = measure_latency(model, samples, device, warmup)
+            print(f"CPU latency {pass_name:<15} {name:<12} {np.mean(passes[name][pass_name]):.3f} ms/image")
+            del model
+
+    out_dir = run_dir(tag, "cpu_profile")
+    for name in model_names:
+        p1, p2 = latency_stats(passes[name]["pass1"]), latency_stats(passes[name]["pass2_reversed"])
+        agree = abs(p1["mean"] - p2["mean"]) <= p1["std"]
+        write_json(os.path.join(out_dir, f"{name}.json"), {
+            "model": name,
+            "flops": passes[name]["flops"],
+            "macs": passes[name]["flops"] // 2,
+            "settings": {"batch_size": 1, "warmup": warmup, "runs": n_images, "device": "cpu",
+                         "threads": threads, "cpu": platform.processor()},
+            "pass1": {**p1, "samples": passes[name]["pass1"]},
+            "pass2_reversed": {**p2, "samples": passes[name]["pass2_reversed"]},
+            "passes_agree": agree,
+            "provenance": prov,
+        })
+        print(f"{name}: {passes[name]['flops'] / 1e9:.3f} GFLOPs per image")
+        if not agree:
+            print(f"WARNING: {name} CPU latency differs between passes by more than 1 std "
+                  f"({p1['mean']:.3f} vs {p2['mean']:.3f} ms) -- see scenario S16.")
+
+
 def cv_splits(n_folds):
     targets = np.array(full_dataset.targets)
     skf = StratifiedKFold(n_splits=n_folds, shuffle=True, random_state=CV_SEED)
@@ -423,6 +473,8 @@ def build_module3_arrays(models):
     arrays = {"latency_ms": {}, "cv_accuracy": {}, "cv_f1": {}, "y_true": {}, "y_pred": {}}
     for name, entry in models.items():
         arrays["latency_ms"][name] = entry["profile"]["latency_ms_samples"]
+        if "cpu_latency_ms_samples" in entry["profile"]:
+            arrays.setdefault("cpu_latency_ms", {})[name] = entry["profile"]["cpu_latency_ms_samples"]
         arrays["y_true"][name] = entry["predictions"]["y_true"]
         arrays["y_pred"][name] = entry["predictions"]["y_pred"]
         if entry["cross_validation"] is not None:
@@ -529,6 +581,19 @@ def stage_aggregate(tag, model_names, n_folds, device, latency_repeat_tags=None,
                 },
             })
 
+        cpu_path = os.path.join(base, "cpu_profile", f"{name}.json")
+        if os.path.isfile(cpu_path):
+            cpu = read_json(cpu_path)
+            profile.update({
+                "flops": cpu["flops"],
+                "macs": cpu["macs"],
+                **{f"cpu_latency_ms_{k}": v for k, v in latency_stats(cpu["pass1"]["samples"]).items()},
+                "cpu_latency_ms_samples": cpu["pass1"]["samples"],
+                "cpu_latency_ms_repeat_reversed": {k: v for k, v in cpu["pass2_reversed"].items() if k != "samples"},
+                "cpu_latency_passes_agree": cpu["passes_agree"],
+                "cpu_latency_settings": cpu["settings"],
+            })
+
         models[name] = {
             "test_metrics": holdout["test_metrics"],
             "per_class": holdout["per_class"],
@@ -584,7 +649,7 @@ def stage_aggregate(tag, model_names, n_folds, device, latency_repeat_tags=None,
 
 def main(tag, checkpoint_tag=None, config_name="A", seed=DEFAULT_SEED, model_names=None, stages=None,
          n_folds=N_FOLDS, fold_ids=None, cv_epochs=EPOCHS, latency_warmup=LATENCY_WARMUP,
-         latency_runs=LATENCY_RUNS, latency_repeat_tags=None, seed_tags=None):
+         latency_runs=LATENCY_RUNS, latency_repeat_tags=None, seed_tags=None, cpu_threads=CPU_THREADS):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     checkpoint_tag = checkpoint_tag or tag
     model_names = model_names or list(MODEL_BUILDERS)
@@ -600,6 +665,8 @@ def main(tag, checkpoint_tag=None, config_name="A", seed=DEFAULT_SEED, model_nam
         stage_holdout(tag, checkpoint_tag, model_names, device, prov)
     if "latency" in stages:
         stage_latency(tag, checkpoint_tag, model_names, device, latency_warmup, latency_runs, prov)
+    if "cpu_profile" in stages:
+        stage_cpu_profile(tag, checkpoint_tag, model_names, latency_warmup, latency_runs, cpu_threads, prov)
     if "cv" in stages:
         stage_cv(tag, config_name, seed, model_names, n_folds, fold_ids, cv_epochs, device, prov)
     if "aggregate" in stages:
@@ -617,6 +684,9 @@ if __name__ == "__main__":
     parser.add_argument("--latency", action="store_true", help="Run the latency stage.")
     parser.add_argument("--cv", action="store_true", help="Run the cross-validation stage.")
     parser.add_argument("--aggregate", action="store_true", help="Combine stage outputs into performance_metrics.json.")
+    parser.add_argument("--cpu-profile", action="store_true",
+                        help="Supplementary stage: FLOPs per image and batch-size-1 CPU latency (not run by default).")
+    parser.add_argument("--cpu-threads", type=int, default=CPU_THREADS, help="Threads for --cpu-profile (default 4).")
     parser.add_argument("--skip-cv", action="store_true", help="With no stage flags: run everything except CV.")
     parser.add_argument("--folds", type=int, default=N_FOLDS, help="Number of CV folds (default: 5).")
     parser.add_argument("--fold-ids", help="Comma-separated subset of folds to run, e.g. 1,2 (1-based).")
@@ -630,7 +700,7 @@ if __name__ == "__main__":
                                             "reported as mean +/- std alongside --tag.")
     args = parser.parse_args()
 
-    chosen = [s for s in ("holdout", "latency", "cv", "aggregate") if getattr(args, s)]
+    chosen = [s for s in ("holdout", "latency", "cpu_profile", "cv", "aggregate") if getattr(args, s)]
     if not chosen:
         chosen = ["holdout", "latency", "aggregate"] if args.skip_cv else ["holdout", "latency", "cv", "aggregate"]
     selected = args.models.split(",") if args.models else None
@@ -644,4 +714,5 @@ if __name__ == "__main__":
          model_names=selected, stages=chosen, n_folds=args.folds, fold_ids=folds, cv_epochs=args.cv_epochs,
          latency_warmup=args.latency_warmup, latency_runs=args.latency_runs,
          latency_repeat_tags=args.latency_repeat_tags.split(",") if args.latency_repeat_tags else None,
-         seed_tags=args.seed_tags.split(",") if args.seed_tags else None)
+         seed_tags=args.seed_tags.split(",") if args.seed_tags else None,
+         cpu_threads=args.cpu_threads)
