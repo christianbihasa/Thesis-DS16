@@ -91,3 +91,29 @@ once more (0.0687 at epoch 26) and stopped early at epoch 31, passing G4.
 The accuracy difference is +0.0004 (0.04 percentage points), below the pre-set threshold of 0.0025
 (SD of VGG16's five CV fold accuracies). **The cap is judged immaterial.** The primary results stand;
 report this fold's G4 failure and the sensitivity result in the limitations. S2 is not applied.
+
+## DEV-3: "Processing power" in H02 operationalized as FLOPs; CPU latency added
+
+**Decided:** 2026-10-09, ~10:00, by the thesis group, after the holdout, CV and GPU-latency results were known.
+
+**What the plan says.** H02 compares "processing power required and file size". The plan judged it on
+parameter count and checkpoint size (descriptive), with batch-size-1 GPU latency tested as supporting
+evidence. CPU latency was optional (D7, "Could" tier); FLOPs were not measured.
+
+**What happened.** At batch size 1 on the GPU, MobileNetV2 (2.40 ms) is slower than ResNet18 (1.43 ms)
+(scenario S15). GPU latency at batch size 1 mostly reflects per-layer overhead, not the computation a
+phone has to do, so it is a poor stand-in for "processing power required".
+
+**Decision.**
+1. *Processing power* = floating-point operations per 224×224 image (FLOPs; MACs = FLOPs / 2), counted
+   with `torch.utils.flop_counter`. H12 now requires MobileNetV2 to be lighter on **all three**
+   measures (parameters, file size, FLOPs) against both ResNet18 and VGG16.
+2. *CPU latency* (D7): batch size 1, 4 threads, 50 warm-up + 100 timed images, two passes in opposite
+   model orders, abl-C-s42 checkpoints; tested with the same Shapiro–Wilk -> ANOVA/Friedman pipeline as
+   GPU latency. Supporting evidence, like GPU latency; not part of the H02 criterion. If the passes
+   disagree by more than 1 SD, S16 applies (3 repeats after a 10-minute idle, median reported).
+
+**Why it is not a loosening.** Adding FLOPs makes H12 harder to reach, not easier: every criterion must
+hold. FLOPs are a fixed property of each architecture (torchvision publishes 0.30 / 1.81 / 15.47 GMACs
+for MobileNetV2 / ResNet18 / VGG16), so they could not have been tuned toward a result. GPU latency
+stays in the report, unchanged, with the S15 explanation.
