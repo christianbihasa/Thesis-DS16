@@ -1,0 +1,11 @@
+Evaluating run 'final' on cuda | stages: cpu_profile | models: mobilenetv2, resnet18, vgg16
+W1009 10:19:08.187000 6384 venv\Lib\site-packages\torch\utils\flop_counter.py:113] triton not found; flop counting will not work for triton kernels
+CPU latency pass1           mobilenetv2  14.952 ms/image
+CPU latency pass1           resnet18     27.651 ms/image
+CPU latency pass1           vgg16        198.157 ms/image
+CPU latency pass2_reversed  vgg16        197.621 ms/image
+CPU latency pass2_reversed  resnet18     27.880 ms/image
+CPU latency pass2_reversed  mobilenetv2  14.925 ms/image
+mobilenetv2: 0.599 GFLOPs per image
+resnet18: 3.627 GFLOPs per image
+vgg16: 30.932 GFLOPs per image

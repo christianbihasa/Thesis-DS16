@@ -110,6 +110,43 @@
           "resnet18|vgg16": 0.0
         }
       }
+    },
+    "cpu_latency_ms": {
+      "metric": "cpu_latency_ms",
+      "normality": {
+        "metric": "cpu_latency_ms",
+        "alpha": 0.05,
+        "per_model": {
+          "mobilenetv2": {
+            "statistic": 0.9415173372286639,
+            "p_value": 0.00023886945770769228,
+            "is_normal": false
+          },
+          "resnet18": {
+            "statistic": 0.951409833671854,
+            "p_value": 0.0010285841163077552,
+            "is_normal": false
+          },
+          "vgg16": {
+            "statistic": 0.9696046052862156,
+            "p_value": 0.020618100502998657,
+            "is_normal": false
+          }
+        },
+        "overall_normal": false
+      },
+      "branch": "non_parametric",
+      "test": {
+        "metric": "cpu_latency_ms",
+        "statistic": 200.0,
+        "p_value": 3.7200759760208177e-44,
+        "significant": true,
+        "nemenyi": {
+          "mobilenetv2|resnet18": 4.612199511200288e-12,
+          "mobilenetv2|vgg16": 0.0,
+          "resnet18|vgg16": 4.612199511200288e-12
+        }
+      }
     }
   },
   "correlations": [
@@ -178,6 +215,11 @@
           "mobilenetv2": 8.72925853729248,
           "resnet18": 42.71522045135498,
           "lighter": true
+        },
+        "flops": {
+          "mobilenetv2": 598993664,
+          "resnet18": 3627124736,
+          "lighter": true
         }
       },
       "vgg16": {
@@ -189,6 +231,11 @@
         "size_mb": {
           "mobilenetv2": 8.72925853729248,
           "vgg16": 512.2061052322388,
+          "lighter": true
+        },
+        "flops": {
+          "mobilenetv2": 598993664,
+          "vgg16": 30932353024,
           "lighter": true
         }
       }
@@ -203,7 +250,9 @@
       "f1": 0.9573161462775198,
       "params": 11177538,
       "size_mb": 42.71522045135498,
-      "latency_ms_mean": 1.4297260000421375
+      "latency_ms_mean": 1.4297260000421375,
+      "gflops": 3.627124736,
+      "cpu_latency_ms_mean": 27.65082599929883
     },
     {
       "model": "mobilenetv2",
@@ -211,7 +260,9 @@
       "f1": 0.9572556427395138,
       "params": 2226434,
       "size_mb": 8.72925853729248,
-      "latency_ms_mean": 2.4034424999990733
+      "latency_ms_mean": 2.4034424999990733,
+      "gflops": 0.598993664,
+      "cpu_latency_ms_mean": 14.95229599880986
     },
     {
       "model": "vgg16",
@@ -219,7 +270,9 @@
       "f1": 0.9499176702399468,
       "params": 134268738,
       "size_mb": 512.2061052322388,
-      "latency_ms_mean": 4.77596149987221
+      "latency_ms_mean": 4.77596149987221,
+      "gflops": 30.932353024,
+      "cpu_latency_ms_mean": 198.15695400029654
     }
   ],
   "mcnemar": {
