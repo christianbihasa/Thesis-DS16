@@ -2,10 +2,38 @@
 
 Comparative study of three pre-trained CNNs (MobileNetV2, ResNet18, VGG16) for binary **healthy vs. diseased** classification of crop leaf images across **coconut**, **corn**, and **rice**. The project is split into three modules: pre-processing, training and evaluation, and statistical testing.
 
+## Final results
+
+The final benchmark (configuration C, run on an RTX 4070 Laptop GPU / Ryzen AI 9 HX 370) is on branch
+`exp/ablation`. Diseased is the positive class; test set = 2,471 images (503 healthy / 1,968 diseased).
+
+| | MobileNetV2 | ResNet18 | VGG16 |
+| --- | --- | --- | --- |
+| Test accuracy [95% Wilson CI], seed 42 | **97.17%** [96.44, 97.75] | 97.17% [96.44, 97.75] | 96.64% [95.86, 97.28] |
+| Holdout accuracy, seeds 42/43/44 | 96.95 ± 0.37% | 97.11 ± 0.06% | 97.01 ± 0.32% |
+| 5-fold CV accuracy | 97.00 ± 0.17% | 97.08 ± 0.19% | 96.98 ± 0.25% |
+| Parameters | **2,226,434** | 11,177,538 | 134,268,738 |
+| Checkpoint size | **8.73 MB** | 42.72 MB | 512.21 MB |
+| GFLOPs per 224x224 image | **0.599** | 3.627 | 30.932 |
+| CPU latency, batch 1, 4 threads | **14.95 ms** | 27.65 ms | 198.16 ms |
+| GPU latency, batch 1 (median of 3 repeats) | 2.403 ms | **1.430 ms** | 4.776 ms |
+
+* **H01 rejected (H11):** MobileNetV2's accuracy and its whole 95% Wilson interval are above 95%.
+* **H02 rejected (H12):** MobileNetV2 has fewer parameters, a smaller file and fewer FLOPs than both other models.
+* **No detectable accuracy difference** between the three models: CV repeated-measures ANOVA p = 0.80; holdout McNemar, all Holm p ≥ 0.18.
+* At batch size 1 on the GPU, MobileNetV2 is slower than ResNet18 (per-layer overhead dominates); on the CPU it is the fastest.
+
+Where to read more:
+
+* [outputs/runs/final/statistical_reports/report.md](outputs/runs/final/statistical_reports/report.md): Module 3 report (verdicts, tests, per-crop table, seeds).
+* [outputs/reports/ablation/ablation_summary.md](outputs/reports/ablation/ablation_summary.md): how configuration C was chosen (validation data only).
+* [outputs/reports/protocol_deviations.md](outputs/reports/protocol_deviations.md): departures from the plan (DEV-1 to DEV-3) and why.
+* [outputs/reports/final_benchmark_plan.md](outputs/reports/final_benchmark_plan.md): the plan and decision rules fixed before the runs.
+
 ## Clone
 
 ```bash
-git clone [https://github.com/christianbihasa/Thesis-DS16.git](https://github.com/christianbihasa/Thesis-DS16.git)
+git clone https://github.com/christianbihasa/Thesis-DS16.git
 cd Thesis-DS16
 ```
 
@@ -89,7 +117,7 @@ Thesis-DS16/
 │   │   ├── evaluate.py         # Holdout metrics, latency, k-fold CV and aggregation, in separate stages
 │   │   ├── gates.py            # Sanity gates G1-G6 run after training and holdout evaluation
 │   │   ├── compare_ablation.py # Picks config A, B or C with the pre-registered rule (validation data only)
-│   │   └── run_utils.py        # Seeding, run folders, provenance, atomic JSON writes
+│   │   └── run_utils.py        # Seeding, run folders, provenance, keep-awake, atomic JSON writes
 │   └── module3_statistics/
 │       ├── normality_tests.py      # Shapiro-Wilk per model/metric
 │       ├── parametric_tests.py     # Repeated Measures ANOVA + Greenhouse-Geisser, Tukey HSD, paired t (Holm)
@@ -99,9 +127,13 @@ Thesis-DS16/
 │       └── run_all.py              # Orchestrator: branch logic, H01/H02 verdicts, ranking, report
 ├── saved_models/<tag>/         # Best weights per run, *.pth (git-ignored)
 └── outputs/
-    ├── runs/<tag>/             # Everything one run produces (git-ignored; see below)
-    └── reports/                # Committed write-ups: LR sweep, ablation summary, benchmark plan
+    ├── runs/<tag>/             # Everything one run produces (see below)
+    └── reports/                # Write-ups: LR sweep, ablation summary, benchmark plan, protocol deviations
 ```
+
+`outputs/` is git-ignored; results that go into the thesis are committed with `git add -f`
+(the ablation `abl-*`, `final`, `final-s43`, `final-s44`, `final-lat-r1..3` and `cv35-sens` runs).
+Checkpoints (`*.pth`) are never committed.
 
 Every training or evaluation command takes a `--tag` (a run name). Nothing is ever overwritten
 across runs: run `<tag>` writes only to `saved_models/<tag>/` and `outputs/runs/<tag>/`:
@@ -112,7 +144,8 @@ outputs/runs/<tag>/
 ├── train/<model>_run.json       # recipe, seed, timing, provenance (commit, GPU, manifest/cache hashes)
 ├── train/<model>_convergence.png
 ├── holdout/<model>.json         # test metrics, Wilson CI, per-crop table, predictions, gates G5-G6
-├── latency/<model>.json         # two latency passes (second in reverse model order)
+├── latency/<model>.json         # two GPU latency passes (second in reverse model order)
+├── cpu_profile/<model>.json     # FLOPs per image and two CPU latency passes (--cpu-profile)
 ├── cv_folds/<model>_fold<k>.json
 ├── confusion_matrices/
 ├── performance_metrics.json     # aggregated input for Module 3
@@ -217,6 +250,7 @@ python -m src.module2_training.train_all --config A --seed 42 --tag abl-A-s42
 * Seeds Python/NumPy/PyTorch with the same seed before each model. cuDNN stays non-deterministic for speed, so runs are *seeded, not bit-exact*.
 * Prints, per epoch, **"Target Pass?"** (the thesis's 95% validation-accuracy gate) separately from **"Best (saved)?"** (the checkpoint criterion, validation loss), plus the current learning rate.
 * After each model, runs the sanity gates G1-G4 (no collapse, learned something, reached 95%, not stopped by the epoch cap while still improving) and prints PASS/FAIL.
+* Asks Windows not to sleep while it runs (`keep_awake()`; released when the process exits), so long unattended runs aren't interrupted. Sleep from closing the lid or unplugging still follows your power settings.
 * Records provenance with every model: commit (and whether the working tree was dirty), GPU, driver, torch/CUDA versions, manifest and cache hashes, test fingerprint, timing.
 
 **Choose the configuration** after the ablation runs (`abl-A-s42`, `abl-A-s43`, `abl-B-s42`, `abl-C-s42`):
@@ -239,8 +273,16 @@ python -m src.module2_training.evaluate --tag final --checkpoint-tag abl-C-s42 -
 python -m src.module2_training.evaluate --tag final --config C --cv
 python -m src.module2_training.evaluate --tag final --config C --cv --models vgg16 --fold-ids 3
 
+# supplementary: FLOPs per image and CPU latency (4 threads), not run by default
+python -m src.module2_training.evaluate --tag final --checkpoint-tag abl-C-s42 --cpu-profile
+
 # combine everything into outputs/runs/final/performance_metrics.json
 python -m src.module2_training.evaluate --tag final --aggregate
+
+# as used for the final results: GPU latency from 3 re-measurements (scenario S16)
+# and extra-seed holdouts reported alongside
+python -m src.module2_training.evaluate --tag final --config C --aggregate \
+    --latency-repeat-tags final-lat-r1,final-lat-r2,final-lat-r3 --seed-tags final-s43,final-s44
 ```
 
 | Option | Description |
@@ -248,18 +290,22 @@ python -m src.module2_training.evaluate --tag final --aggregate
 | `--tag NAME` | Output folder `outputs/runs/<tag>/` (required) |
 | `--checkpoint-tag NAME` | Read checkpoints from `saved_models/<name>/` (default: `--tag`) |
 | `--holdout` / `--latency` / `--cv` / `--aggregate` | Run only these stages (default: all, in this order) |
+| `--cpu-profile`, `--cpu-threads N` | Supplementary stage: FLOPs per image and CPU latency (default 4 threads); runs only when asked for |
 | `--skip-cv` | With no stage flags: everything except CV |
 | `--config`, `--seed` | Training recipe and seed for CV folds (fold k uses seed + k) |
 | `--models`, `--fold-ids` | Subsets, e.g. to run folds on several GPUs in parallel |
 | `--folds N`, `--cv-epochs N` | Number of folds (default 5), epoch cap per fold (default 25) |
-| `--latency-warmup N`, `--latency-runs N` | Latency protocol (default 50 warm-up + 100 timed images) |
+| `--latency-warmup N`, `--latency-runs N` | Latency protocol for GPU and CPU (default 50 warm-up + 100 timed images) |
+| `--latency-repeat-tags a,b,c` | Aggregate only: take GPU latency from these re-measurement runs, median of the repeats (scenario S16) |
+| `--seed-tags a,b` | Aggregate only: add the holdout accuracy/F1 of these extra-seed runs as mean ± std |
 
 What it computes:
 
 * **Holdout** (the 10% test split): accuracy with its 95% Wilson interval, macro precision/recall/F1/specificity, confusion matrices, a **per-crop table with counts** (coconut has only 10 healthy test images), and gates G5 (both classes recalled ≥ 80%) and G6 (same test set as the sweep).
-* **Latency**: parameter count, checkpoint size and batch-size-1 latency for all models back to back, then again in reverse order. A model whose mean moves by more than one standard deviation between the passes is flagged as unstable.
+* **Latency**: parameter count, checkpoint size and batch-size-1 GPU latency for all models back to back, then again in reverse order. A model whose mean moves by more than one standard deviation between the passes is flagged as unstable; re-measure under new tags and pass them to `--latency-repeat-tags`.
+* **CPU profile** (`--cpu-profile`): FLOPs for one 224x224 image (`torch.utils.flop_counter`; a multiply-add counts as 2, so MACs = FLOPs / 2) and batch-size-1 CPU latency with a fixed thread count, using the same two-pass protocol.
 * **Cross-validation**: stratified 5-fold CV on the full dataset, retraining each model per fold with the chosen config (augmentation on the fold's training images only) and per-fold class weights. Each fold is saved as soon as it finishes; re-running the same command skips finished folds.
-* **Aggregate**: combines the pieces into `performance_metrics.json` (keys `config`, `models`, `correlations`, `arrays`; `arrays` holds `cv_accuracy`, `cv_f1`, `latency_ms`, `y_true`, `y_pred` per model for Module 3) plus Pearson correlations between complexity and performance (n = 3 models: descriptive only).
+* **Aggregate**: combines the pieces into `performance_metrics.json` (keys `config`, `models`, `correlations`, `arrays`; `arrays` holds `cv_accuracy`, `cv_f1`, `latency_ms`, `cpu_latency_ms` (if measured), `y_true`, `y_pred` per model for Module 3) plus Pearson correlations between complexity and performance (n = 3 models: descriptive only).
 
 ### Module 3: Statistical tests
 
@@ -275,14 +321,14 @@ python -m src.module3_statistics.run_all --tag final
 | `--metrics-path PATH`, `--report-dir DIR` | Explicit input/output instead of `--tag` |
 | `--alpha FLOAT` | Significance level (default 0.05) |
 
-For each of `cv_accuracy`, `cv_f1`, and `latency_ms`: runs **Shapiro-Wilk** per model, then branches to **Repeated Measures ANOVA** (with the Greenhouse-Geisser-corrected p-value alongside) **→ Tukey HSD and Holm-corrected paired t-tests** (if normal) or **Friedman → Nemenyi** (if not). `cv_accuracy`/`cv_f1` are skipped gracefully if CV wasn't run. It also runs **exact McNemar tests** between every pair of models on the holdout predictions (Holm-corrected), and computes explicit verdicts for:
+For each of `cv_accuracy`, `cv_f1`, `latency_ms` and (when measured) `cpu_latency_ms`: runs **Shapiro-Wilk** per model, then branches to **Repeated Measures ANOVA** (with the Greenhouse-Geisser-corrected p-value alongside) **→ Tukey HSD and Holm-corrected paired t-tests** (if normal) or **Friedman → Nemenyi** (if not). `cv_accuracy`/`cv_f1` are skipped gracefully if CV wasn't run. It also runs **exact McNemar tests** between every pair of models on the holdout predictions (Holm-corrected), and computes explicit verdicts for:
 
 * **H01/H11** — MobileNetV2's holdout test accuracy vs. the 95% threshold (primary evidence), always reported with its 95% Wilson interval and the CV mean ± std, and flagged when the interval contains 95%.
-* **H02/H12** — MobileNetV2's params/checkpoint size vs. ResNet18 and VGG16, as a direct descriptive comparison (these are single scalars per model, not distributions, so no significance test applies — `latency_ms`'s tested distribution is reported alongside as supporting evidence, not as the H02 criterion itself).
+* **H02/H12** — MobileNetV2's parameters, checkpoint size and (when measured) FLOPs per image vs. ResNet18 and VGG16; H12 requires it to be lighter on every measure. This is a direct descriptive comparison (single scalars per model, so no significance test applies). The tested GPU and CPU latency distributions are reported alongside as supporting evidence, not as the H02 criterion.
 
 This module only reads the JSON file — it doesn't import torch or touch the dataset, so it can run on its own once `performance_metrics.json` exists.
 
-Outputs: `statistical_reports/report.md` (verdicts, ranking, per-metric tests, McNemar, per-crop table, holdout gates, correlations) and `statistical_reports/results.json` (the same as structured JSON).
+Outputs: `statistical_reports/report.md` (verdicts, ranking, holdout across seeds, per-metric tests, McNemar, per-crop table, holdout gates, correlations) and `statistical_reports/results.json` (the same as structured JSON).
 
 ## Troubleshooting & Tips
 
@@ -338,7 +384,7 @@ The cache is missing or was built from a different `manifest.csv`. Run `python -
 
 ### `WARNING: uncommitted changes to tracked files`
 
-The run is recorded with `git_dirty: true`. Fine for experiments, but commit before any run whose results go into the thesis.
+The run is recorded with `git_dirty: true`. Fine for experiments, but commit before any run whose results go into the thesis. Because the final results are committed, re-running `--aggregate` or Module 3 on them modifies tracked files and prints this warning; that is harmless there, since the aggregate keeps the holdout runs' provenance rather than recording its own.
 
 ### Pre-trained Weights Download
 
