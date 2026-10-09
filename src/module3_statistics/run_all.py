@@ -147,6 +147,12 @@ def evaluate_h02(payload, primary_model=PRIMARY_MODEL, other_models=("resnet18",
             "size_mb": {primary_model: primary_profile["size_mb"], other: other_profile["size_mb"], "lighter": smaller_size},
         }
         lighter_than_all = lighter_than_all and fewer_params and smaller_size
+        # FLOPs per image (computational cost, i.e. "processing power required"); only when measured.
+        if "flops" in primary_profile and "flops" in other_profile:
+            fewer_flops = primary_profile["flops"] < other_profile["flops"]
+            comparisons[other]["flops"] = {primary_model: primary_profile["flops"], other: other_profile["flops"],
+                                           "lighter": fewer_flops}
+            lighter_than_all = lighter_than_all and fewer_flops
 
     return {
         "primary_model": primary_model,
@@ -168,6 +174,8 @@ def rank_models(payload):
             "params": entry["profile"]["params"],
             "size_mb": entry["profile"]["size_mb"],
             "latency_ms_mean": entry["profile"]["latency_ms_mean"],
+            "gflops": entry["profile"]["flops"] / 1e9 if "flops" in entry["profile"] else None,
+            "cpu_latency_ms_mean": entry["profile"].get("cpu_latency_ms_mean"),
         })
     rows.sort(key=lambda r: (r["accuracy"], r["f1"]), reverse=True)
     return rows
@@ -215,29 +223,44 @@ def render_markdown(payload, metric_results, correlation_rows, h01, h02, ranking
     else:
         for other, comp in h02["comparisons"].items():
             p, s = comp["params"], comp["size_mb"]
-            lines.append(
+            line = (
                 f"- vs {other}: params {p[h02['primary_model']]:,} vs {p[other]:,} "
                 f"({'lighter' if p['lighter'] else 'not lighter'}); "
                 f"size {s[h02['primary_model']]:.2f}MB vs {s[other]:.2f}MB "
                 f"({'lighter' if s['lighter'] else 'not lighter'})"
             )
-        lines.append(f"- **Verdict: {h02['verdict']}** (descriptive comparison; see latency_ms below for the tested distribution)")
+            if "flops" in comp:
+                f = comp["flops"]
+                line += (f"; GFLOPs/image {f[h02['primary_model']] / 1e9:.3f} vs {f[other] / 1e9:.3f} "
+                         f"({'lighter' if f['lighter'] else 'not lighter'})")
+            lines.append(line)
+        lines.append(f"- **Verdict: {h02['verdict']}** (descriptive comparison; see latency_ms / cpu_latency_ms "
+                     "below for the tested distributions)")
     lines.append("")
 
     lines.append("## Model Ranking (by test accuracy, then F1)")
     lines.append("")
-    lines.append("| Rank | Model | Accuracy | F1 | Params | Size (MB) | Latency (ms/img) |")
-    lines.append("|---|---|---|---|---|---|---|")
+    has_cpu = all(r["gflops"] is not None for r in ranking)
+    extra_head, extra_rule = (" GFLOPs/img | CPU latency (ms/img) |", "---|---|") if has_cpu else ("", "")
+    lines.append("| Rank | Model | Accuracy | F1 | Params | Size (MB) | Latency (ms/img) |" + extra_head)
+    lines.append("|---|---|---|---|---|---|---|" + extra_rule)
     for i, r in enumerate(ranking, start=1):
+        extra = f" {r['gflops']:.3f} | {r['cpu_latency_ms_mean']:.3f} |" if has_cpu else ""
         lines.append(
             f"| {i} | {r['model']} | {r['accuracy']:.4f} | {r['f1']:.4f} | "
-            f"{r['params']:,} | {r['size_mb']:.2f} | {r['latency_ms_mean']:.3f} |"
+            f"{r['params']:,} | {r['size_mb']:.2f} | {r['latency_ms_mean']:.3f} |" + extra
         )
     lines.append("")
 
     sources = {e["profile"].get("latency_source") for e in payload["models"].values()} - {None}
     if sources:
         lines.append(f"Latency: {'; '.join(sorted(sources))}.")
+        lines.append("")
+    cpu = next((e["profile"].get("cpu_latency_settings") for e in payload["models"].values()), None)
+    if cpu:
+        lines.append(f"CPU latency: batch size {cpu['batch_size']}, {cpu['threads']} threads, {cpu['warmup']} warm-up + "
+                     f"{cpu['runs']} timed images, first of two passes in opposite model orders. "
+                     "FLOPs: one 224x224 image (a multiply-add counts as 2).")
         lines.append("")
 
     seeds = {m: e["seed_replicates"] for m, e in payload["models"].items() if e.get("seed_replicates")}
@@ -386,7 +409,8 @@ def main(metrics_path, report_dir, alpha=ALPHA):
         payload = json.load(f)
 
     arrays = payload["arrays"]
-    metric_results = {metric: run_metric_pipeline(arrays, metric, alpha=alpha) for metric in METRICS}
+    metrics = METRICS + (("cpu_latency_ms",) if arrays.get("cpu_latency_ms") else ())
+    metric_results = {metric: run_metric_pipeline(arrays, metric, alpha=alpha) for metric in metrics}
     correlation_rows = format_correlations(payload["correlations"])
     h01 = evaluate_h01(payload)
     h02 = evaluate_h02(payload)
