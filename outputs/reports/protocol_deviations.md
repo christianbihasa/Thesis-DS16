@@ -76,3 +76,18 @@ DEV-1's condition (learning rate at the floor for the whole last 10 epochs) does
 **Why.** Applying S2 in full costs 8–10 hours and a second use of the test set. Not reporting the
 failure would hide a fold that was still learning when stopped. The sensitivity run measures directly
 what the cap cost, at about 1.5–2 hours.
+
+**Outcome (2026-10-09, 08:09).** With a 35-epoch cap (`outputs/runs/cv35-sens/`, clean at 321d4ce), the
+fold reproduced the 25-epoch run exactly up to epoch 25 (best validation loss 0.0689), then improved
+once more (0.0687 at epoch 26) and stopped early at epoch 31, passing G4.
+
+| | Cap 25 (primary) | Cap 35 (sensitivity) |
+|---|---|---|
+| Epochs run / best epoch | 25 / 25 (epoch cap) | 31 / 26 (early stop) |
+| Best validation loss | 0.0689 | 0.0687 |
+| Held-out accuracy | 0.9702 | 0.9706 |
+| Held-out F1 | 0.9558 | 0.9564 |
+
+The accuracy difference is +0.0004 (0.04 percentage points), below the pre-set threshold of 0.0025
+(SD of VGG16's five CV fold accuracies). **The cap is judged immaterial.** The primary results stand;
+report this fold's G4 failure and the sensitivity result in the limitations. S2 is not applied.
