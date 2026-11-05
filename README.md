@@ -110,21 +110,30 @@ Thesis-DS16/
 │   ├── module1_preprocessing/
 │   │   ├── build_manifest.py   # Crawls datasets/, excludes augmented-derivative images, dedupes, writes manifest.csv
 │   │   ├── build_cache.py      # Stores the Resize+Blur output once (3.7 GB) and verifies it is pixel-identical
-│   │   └── preprocessing.py    # Manifest-driven Dataset, eval/train transforms, 80/10/10 split, class weights, loaders
+│   │   ├── transforms.py       # Resize, blur, normalize and train augmentation (no dataset needed)
+│   │   └── preprocessing.py    # Manifest-driven Dataset, 80/10/10 split, class weights, loaders
 │   ├── module2_training/
+│   │   ├── models.py           # The three architectures with a binary head (no dataset needed)
 │   │   ├── trainer.py          # ModelTrainer (validation loop, scheduler, early stopping, checkpointing, 95% pass gate)
 │   │   ├── train_all.py        # Configs A/B/C, the shared training recipe, fine-tunes the three models
 │   │   ├── evaluate.py         # Holdout metrics, latency, k-fold CV and aggregation, in separate stages
 │   │   ├── gates.py            # Sanity gates G1-G6 run after training and holdout evaluation
 │   │   ├── compare_ablation.py # Picks config A, B or C with the pre-registered rule (validation data only)
 │   │   └── run_utils.py        # Seeding, run folders, provenance, keep-awake, atomic JSON writes
-│   └── module3_statistics/
-│       ├── normality_tests.py      # Shapiro-Wilk per model/metric
-│       ├── parametric_tests.py     # Repeated Measures ANOVA + Greenhouse-Geisser, Tukey HSD, paired t (Holm)
-│       ├── non_parametric_tests.py # Friedman test + Nemenyi post-hoc
-│       ├── holdout_tests.py        # Exact McNemar between models (Holm), Wilson interval
-│       ├── correlation_tests.py    # Reformats evaluate.py's Pearson correlations
-│       └── run_all.py              # Orchestrator: branch logic, H01/H02 verdicts, ranking, report
+│   ├── module3_statistics/
+│   │   ├── normality_tests.py      # Shapiro-Wilk per model/metric
+│   │   ├── parametric_tests.py     # Repeated Measures ANOVA + Greenhouse-Geisser, Tukey HSD, paired t (Holm)
+│   │   ├── non_parametric_tests.py # Friedman test + Nemenyi post-hoc
+│   │   ├── holdout_tests.py        # Exact McNemar between models (Holm), Wilson interval
+│   │   ├── correlation_tests.py    # Reformats evaluate.py's Pearson correlations
+│   │   └── run_all.py              # Orchestrator: branch logic, H01/H02 verdicts, ranking, report
+│   └── demo/                   # Defense demo (see Demo below)
+│       ├── app.py              # Offline Gradio GUI: single photo, batch, model comparison, model card
+│       ├── inference.py        # Loads checkpoints, preprocesses photos exactly like the evaluation
+│       ├── gradcam.py          # Grad-CAM heatmaps
+│       ├── parity_check.py     # Demo predictions vs. the thesis holdout predictions
+│       ├── onnx_export.py      # ONNX export + verification + CPU timing
+│       └── onnx_predict.py     # Predictor that needs only numpy, Pillow and onnxruntime
 ├── saved_models/<tag>/         # Best weights per run, *.pth (git-ignored)
 └── outputs/
     ├── runs/<tag>/             # Everything one run produces (see below)
@@ -329,6 +338,76 @@ For each of `cv_accuracy`, `cv_f1`, `latency_ms` and (when measured) `cpu_latenc
 This module only reads the JSON file — it doesn't import torch or touch the dataset, so it can run on its own once `performance_metrics.json` exists.
 
 Outputs: `statistical_reports/report.md` (verdicts, ranking, holdout across seeds, per-metric tests, McNemar, per-crop table, holdout gates, correlations) and `statistical_reports/results.json` (the same as structured JSON).
+
+## Demo (thesis defense)
+
+A demonstration harness for the evaluated models; it is not a production app. Everything runs offline
+on this machine, on the CPU by default (4 threads, as in the thesis CPU-latency measurement), using the
+seed-42 configuration-C checkpoints in `saved_models/abl-C-s42/`: the models behind every holdout number.
+
+**Setup** (on top of the normal install):
+
+```bash
+python -m pip install -r requirements-demo.txt
+```
+
+The checkpoints are not in git. Copy `saved_models/abl-C-s42/` (three `*_best.pth` files, 564 MB;
+MobileNetV2 alone is 8.7 MB) from the group's shared drive, and check each file's SHA-256 against
+`checkpoint.sha256` in `outputs/runs/final/holdout/<model>.json`:
+
+```powershell
+Get-FileHash saved_models\abl-C-s42\mobilenetv2_best.pth -Algorithm SHA256
+```
+
+### GUI
+
+```bash
+python -m src.demo.app            # opens http://127.0.0.1:7860
+```
+
+| Tab | Does |
+| --- | --- |
+| Single photo | Healthy / diseased with confidence and time taken, plus a Grad-CAM heatmap of where the model looked |
+| Batch | Many photos or a `.zip`: gallery, table, totals and a CSV download |
+| Compare models | The same photos through MobileNetV2, ResNet18 and VGG16, each timed one photo at a time |
+| About | Model card built from `outputs/runs/final/performance_metrics.json`, plus limitations |
+
+Results below the confidence slider (default 80%) are marked **uncertain**; this is display only and
+changes no reported metric. The model answers healthy or diseased for any photo, including ones that
+are not a rice, corn or coconut leaf. Options: `--device cuda`, `--threads N`, `--port N`, `--no-browser`.
+
+### Parity check: the demo is the evaluated model
+
+```bash
+python -m src.demo.parity_check
+```
+
+Runs all 2,471 test images from their original files through the demo's own preprocessing and models
+(CPU) and compares every prediction with the holdout predictions saved by `evaluate.py`. Writes
+`outputs/runs/demo-parity/parity.json`.
+
+### ONNX export and PyTorch-free prediction
+
+```bash
+python -m src.demo.onnx_export                                   # export + verify + time
+python -m src.demo.onnx_predict path/to/leaf.jpg path/to/folder  # needs only numpy, Pillow, onnxruntime
+```
+
+`onnx_export` writes `saved_models/abl-C-s42/onnx/<model>.onnx` and `outputs/runs/onnx/onnx_report.json`.
+It checks that ONNX Runtime's outputs match PyTorch's, that `onnx_predict`'s NumPy preprocessing matches
+the evaluation pipeline, and that the PyTorch-free path reproduces every holdout prediction. It then
+times ONNX Runtime on the CPU with the thesis protocol (batch 1, 50 warm-up + 100 timed images,
+4 threads, two passes in opposite model orders).
+
+**Verified (5 Nov 2026):**
+
+* Demo path (`parity_check`): **2,471 / 2,471** predictions match the thesis holdout for each model;
+  accuracy 97.17% / 97.17% / 96.64%, exactly as reported.
+* ONNX export (`onnx_export`): ONNX Runtime logits within 6e-6 of PyTorch; NumPy preprocessing identical
+  to the evaluation pipeline (max difference 0 over 200 test images); the PyTorch-free path also matches
+  **2,471 / 2,471** predictions per model. ONNX files: MobileNetV2 8.7 MB, ResNet18 42.7 MB, VGG16 512 MB.
+
+ONNX Runtime CPU latency: see `outputs/runs/onnx-lat-r*/onnx_latency.json`.
 
 ## Troubleshooting & Tips
 
