@@ -138,8 +138,11 @@ way (MobileNetV2, then ResNet18, then VGG16), and even the slowest ONNX pass is 
 ## Suggested defense flow
 
 1. **Single photo:** a diseased rice leaf, with the heatmap. Explain what the bright region means.
-2. **Batch:** a prepared `.zip` of test-set photos covering every crop and class, including two or three of
-   the model's known mistakes.
+2. **Batch:** `datasets/defense_batch/defense_batch.zip`, built by `python -m src.demo.make_defense_batch`.
+   It holds 21 test-set photos: 3 per crop and class that all three models get right, plus 3 that
+   MobileNetV2 gets wrong (`rice_healthy_04`, `corn_healthy_04`, `coconut_diseased_04`). File names give
+   the true answer, and `key.csv` lists each photo's source and every model's holdout prediction. The
+   selection is fixed, so every copy is the same.
 3. **Compare models:** the same batch; point at the speed column (lightweight claim, H02).
 4. **Limitation:** one non-leaf photo, to show it still answers.
 5. **Proof, if asked:** `parity.json` (the demo is the evaluated model) and `onnx_predict` running with
@@ -157,11 +160,12 @@ Record the whole flow once as a backup video in case the live demo fails.
 | `parity_check.py` | Demo predictions vs. the saved holdout predictions |
 | `onnx_export.py` | ONNX export, verification and CPU timing |
 | `onnx_predict.py` | Predictor that needs only numpy, Pillow and onnxruntime |
+| `make_defense_batch.py` | Builds the defense photo set from the test set |
 
 ## Troubleshooting
 
 - **`Missing checkpoint 'saved_models/abl-C-s42/...'`**: copy the checkpoints (Setup, step 2).
 - **`ModuleNotFoundError: gradio` / `onnxruntime`**: install `requirements-demo.txt` into the same venv.
-- **`Missing 'datasets/manifest.csv'`**: only `parity_check` and `onnx_export` need the dataset; the GUI and
+- **`Missing 'datasets/manifest.csv'`**: only `parity_check`, `onnx_export` and `make_defense_batch` need the dataset; the GUI and
   `onnx_predict` don't.
 - **Port 7860 in use**: `python -m src.demo.app --port 7861`.
