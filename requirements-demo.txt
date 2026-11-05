@@ -1,0 +1,7 @@
+# Defense demo only (GUI, ONNX export, PyTorch-free predictor). Install on top of requirements.txt:
+#   python -m pip install -r requirements-demo.txt
+# Kept separate so the benchmark environment in requirements.txt stays exactly as it was for the runs.
+gradio==6.31.0
+onnx==1.23.2
+onnxruntime==1.31.1
+onnxscript==0.7.2
