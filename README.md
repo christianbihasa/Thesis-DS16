@@ -127,7 +127,7 @@ Thesis-DS16/
 │   │   ├── holdout_tests.py        # Exact McNemar between models (Holm), Wilson interval
 │   │   ├── correlation_tests.py    # Reformats evaluate.py's Pearson correlations
 │   │   └── run_all.py              # Orchestrator: branch logic, H01/H02 verdicts, ranking, report
-│   └── demo/                   # Defense demo (see Demo below)
+│   └── demo/                   # Defense demo (see src/demo/README.md)
 │       ├── app.py              # Offline Gradio GUI: single photo, batch, model comparison, model card
 │       ├── inference.py        # Loads checkpoints, preprocesses photos exactly like the evaluation
 │       ├── gradcam.py          # Grad-CAM heatmaps
@@ -341,73 +341,10 @@ Outputs: `statistical_reports/report.md` (verdicts, ranking, holdout across seed
 
 ## Demo (thesis defense)
 
-A demonstration harness for the evaluated models; it is not a production app. Everything runs offline
-on this machine, on the CPU by default (4 threads, as in the thesis CPU-latency measurement), using the
-seed-42 configuration-C checkpoints in `saved_models/abl-C-s42/`: the models behind every holdout number.
-
-**Setup** (on top of the normal install):
-
-```bash
-python -m pip install -r requirements-demo.txt
-```
-
-The checkpoints are not in git. Copy `saved_models/abl-C-s42/` (three `*_best.pth` files, 564 MB;
-MobileNetV2 alone is 8.7 MB) from the group's shared drive, and check each file's SHA-256 against
-`checkpoint.sha256` in `outputs/runs/final/holdout/<model>.json`:
-
-```powershell
-Get-FileHash saved_models\abl-C-s42\mobilenetv2_best.pth -Algorithm SHA256
-```
-
-### GUI
-
-```bash
-python -m src.demo.app            # opens http://127.0.0.1:7860
-```
-
-| Tab | Does |
-| --- | --- |
-| Single photo | Healthy / diseased with confidence and time taken, plus a Grad-CAM heatmap of where the model looked |
-| Batch | Many photos or a `.zip`: gallery, table, totals and a CSV download |
-| Compare models | The same photos through MobileNetV2, ResNet18 and VGG16, each timed one photo at a time |
-| About | Model card built from `outputs/runs/final/performance_metrics.json`, plus limitations |
-
-Results below the confidence slider (default 80%) are marked **uncertain**; this is display only and
-changes no reported metric. The model answers healthy or diseased for any photo, including ones that
-are not a rice, corn or coconut leaf. Options: `--device cuda`, `--threads N`, `--port N`, `--no-browser`.
-
-### Parity check: the demo is the evaluated model
-
-```bash
-python -m src.demo.parity_check
-```
-
-Runs all 2,471 test images from their original files through the demo's own preprocessing and models
-(CPU) and compares every prediction with the holdout predictions saved by `evaluate.py`. Writes
-`outputs/runs/demo-parity/parity.json`.
-
-### ONNX export and PyTorch-free prediction
-
-```bash
-python -m src.demo.onnx_export                                   # export + verify + time
-python -m src.demo.onnx_predict path/to/leaf.jpg path/to/folder  # needs only numpy, Pillow, onnxruntime
-```
-
-`onnx_export` writes `saved_models/abl-C-s42/onnx/<model>.onnx` and `outputs/runs/onnx/onnx_report.json`.
-It checks that ONNX Runtime's outputs match PyTorch's, that `onnx_predict`'s NumPy preprocessing matches
-the evaluation pipeline, and that the PyTorch-free path reproduces every holdout prediction. It then
-times ONNX Runtime on the CPU with the thesis protocol (batch 1, 50 warm-up + 100 timed images,
-4 threads, two passes in opposite model orders).
-
-**Verified (5 Nov 2026):**
-
-* Demo path (`parity_check`): **2,471 / 2,471** predictions match the thesis holdout for each model;
-  accuracy 97.17% / 97.17% / 96.64%, exactly as reported.
-* ONNX export (`onnx_export`): ONNX Runtime logits within 6e-6 of PyTorch; NumPy preprocessing identical
-  to the evaluation pipeline (max difference 0 over 200 test images); the PyTorch-free path also matches
-  **2,471 / 2,471** predictions per model. ONNX files: MobileNetV2 8.7 MB, ResNet18 42.7 MB, VGG16 512 MB.
-
-ONNX Runtime CPU latency: see `outputs/runs/onnx-lat-r*/onnx_latency.json`.
+The `feat/demo` branch adds an offline demo for the defense: a GUI for single photos and batches,
+Grad-CAM heatmaps, a live model comparison, a parity check and an ONNX export. It is for demonstration
+and supporting evidence only; none of its runs are thesis results. Setup, usage and its own check results
+are in [src/demo/README.md](src/demo/README.md).
 
 ## Troubleshooting & Tips
 
