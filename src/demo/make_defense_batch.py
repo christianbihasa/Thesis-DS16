@@ -39,8 +39,14 @@ def main(holdout_tag="final"):
     out_dir = os.path.join(datasets, "defense_batch")
     with open(os.path.join(datasets, "manifest.csv"), encoding="utf-8") as f:
         folder_of = {os.path.normcase(os.path.normpath(r["file_path"])): r["disease_status"] for r in csv.DictReader(f)}
-    preds = {m: read_json(os.path.join(REPO_ROOT, "outputs", "runs", holdout_tag, "holdout", f"{m}.json"))
-             ["predictions"]["y_pred"] for m in MODELS}
+    y_true = [full_dataset.samples[i][1] for i in test_indices]
+    preds = {}
+    for m in MODELS:
+        saved = read_json(os.path.join(REPO_ROOT, "outputs", "runs", holdout_tag, "holdout", f"{m}.json"))
+        # Predictions are matched to photos by position, so the saved labels must be in test-set order.
+        if saved["predictions"]["y_true"] != y_true:
+            raise SystemExit(f"{holdout_tag}/{m}: saved labels are not in test-set order; wrong holdout tag?")
+        preds[m] = saved["predictions"]["y_pred"]
 
     items = []
     for pos, idx in enumerate(test_indices):
