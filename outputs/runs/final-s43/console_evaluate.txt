@@ -1,0 +1,33 @@
+
+$ -m src.module2_training.evaluate --tag final-s43 --checkpoint-tag abl-C-s43 --config C --holdout
+Evaluating run 'final-s43' on cuda | stages: holdout | models: mobilenetv2, resnet18, vgg16
+
+============================================================
+Holdout: mobilenetv2
+============================================================
+Test  Acc: 0.9717 [95% CI 0.9644, 0.9775] | Prec: 0.9474 | Rec: 0.9682 | F1: 0.9573 | Spec: 0.9682
+  coconut  n=1075 (10 healthy) acc=1.0000 healthy recall=1.000 (n=10)
+  corn     n= 438 (191 healthy) acc=0.9932 healthy recall=0.995 (n=191)
+  rice     n= 958 (302 healthy) acc=0.9301 healthy recall=0.940 (n=302)
+  [PASS] mobilenetv2 G5_both_classes: healthy recall 0.9622, diseased recall 0.9741 (both >= 0.80)
+  [PASS] mobilenetv2 G6_same_test_set: fingerprint matches; y_true matches the LR sweep
+
+============================================================
+Holdout: resnet18
+============================================================
+Test  Acc: 0.9713 [95% CI 0.9639, 0.9772] | Prec: 0.9466 | Rec: 0.9679 | F1: 0.9567 | Spec: 0.9679
+  coconut  n=1075 (10 healthy) acc=0.9991 healthy recall=1.000 (n=10)
+  corn     n= 438 (191 healthy) acc=0.9932 healthy recall=1.000 (n=191)
+  rice     n= 958 (302 healthy) acc=0.9301 healthy recall=0.937 (n=302)
+  [PASS] resnet18 G5_both_classes: healthy recall 0.9622, diseased recall 0.9736 (both >= 0.80)
+  [PASS] resnet18 G6_same_test_set: fingerprint matches; y_true matches the LR sweep
+
+============================================================
+Holdout: vgg16
+============================================================
+Test  Acc: 0.9717 [95% CI 0.9644, 0.9775] | Prec: 0.9459 | Rec: 0.9704 | F1: 0.9575 | Spec: 0.9704
+  coconut  n=1075 (10 healthy) acc=0.9981 healthy recall=1.000 (n=10)
+  corn     n= 438 (191 healthy) acc=0.9954 healthy recall=0.995 (n=191)
+  rice     n= 958 (302 healthy) acc=0.9311 healthy recall=0.950 (n=302)
+  [PASS] vgg16 G5_both_classes: healthy recall 0.9682, diseased recall 0.9726 (both >= 0.80)
+  [PASS] vgg16 G6_same_test_set: fingerprint matches; y_true matches the LR sweep

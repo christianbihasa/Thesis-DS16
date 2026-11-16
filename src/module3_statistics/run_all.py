@@ -12,8 +12,9 @@ a GPU, or the dataset present.
 Pipeline per metric (cv_accuracy, cv_f1, latency_ms):
   Shapiro-Wilk (normality_tests) --normal--> Repeated Measures ANOVA (parametric_tests) --significant--> Tukey HSD
                                 |-not normal-> Friedman (non_parametric_tests) --significant--> Nemenyi
-Plus: Pearson correlations (correlation_tests, reformats evaluate.py's output)
-and explicit H01/H02 verdicts + a model ranking table.
+Plus: exact McNemar between models on the holdout set (holdout_tests, Holm-corrected),
+Pearson correlations (correlation_tests, reformats evaluate.py's output), explicit H01/H02
+verdicts with the Wilson interval and CV mean, per-crop results and a model ranking table.
 """
 
 import argparse
@@ -28,12 +29,12 @@ REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, REPO_ROOT)
 
 from src.module3_statistics.correlation_tests import format_correlations
+from src.module3_statistics.holdout_tests import run_mcnemar, wilson_interval
 from src.module3_statistics.non_parametric_tests import run_friedman
 from src.module3_statistics.normality_tests import run_all_shapiro
 from src.module3_statistics.parametric_tests import run_anova_rm
 
-METRICS_PATH = os.path.join(REPO_ROOT, "outputs", "logs", "performance_metrics.json")
-REPORT_DIR = os.path.join(REPO_ROOT, "outputs", "statistical_reports")
+RUNS_DIR = os.path.join(REPO_ROOT, "outputs", "runs")
 
 ALPHA = 0.05
 METRICS = ("cv_accuracy", "cv_f1", "latency_ms")
@@ -96,7 +97,11 @@ def evaluate_h01(payload, threshold=H01_ACCURACY_THRESHOLD, primary_model=PRIMAR
 
     metrics = model["test_metrics"]
     accuracy = metrics["accuracy"]
+    # Primary evidence (decision D3, fixed before the final runs): the holdout point estimate,
+    # always reported with its 95% Wilson interval and the CV mean +/- std.
     reject_null = accuracy >= threshold
+    ci = wilson_interval(model["predictions"]["y_true"], model["predictions"]["y_pred"])
+    cv = model.get("cross_validation")
 
     return {
         "threshold": threshold,
@@ -106,6 +111,11 @@ def evaluate_h01(payload, threshold=H01_ACCURACY_THRESHOLD, primary_model=PRIMAR
         "recall": metrics["recall"],
         "f1": metrics["f1"],
         "specificity": metrics["specificity"],
+        "wilson_ci": [ci["low"], ci["high"]],
+        "ci_includes_threshold": ci["low"] <= threshold <= ci["high"],
+        "cv_folds": len(cv["fold_accuracy"]) if cv else None,
+        "cv_accuracy_mean": cv["accuracy_mean"] if cv else None,
+        "cv_accuracy_std": cv["accuracy_std"] if cv else None,
         "reject_null": reject_null,
         "verdict": "H11 (acceptable performance)" if reject_null else "Fail to reject H01",
     }
@@ -137,6 +147,12 @@ def evaluate_h02(payload, primary_model=PRIMARY_MODEL, other_models=("resnet18",
             "size_mb": {primary_model: primary_profile["size_mb"], other: other_profile["size_mb"], "lighter": smaller_size},
         }
         lighter_than_all = lighter_than_all and fewer_params and smaller_size
+        # FLOPs per image (computational cost, i.e. "processing power required"); only when measured.
+        if "flops" in primary_profile and "flops" in other_profile:
+            fewer_flops = primary_profile["flops"] < other_profile["flops"]
+            comparisons[other]["flops"] = {primary_model: primary_profile["flops"], other: other_profile["flops"],
+                                           "lighter": fewer_flops}
+            lighter_than_all = lighter_than_all and fewer_flops
 
     return {
         "primary_model": primary_model,
@@ -158,6 +174,8 @@ def rank_models(payload):
             "params": entry["profile"]["params"],
             "size_mb": entry["profile"]["size_mb"],
             "latency_ms_mean": entry["profile"]["latency_ms_mean"],
+            "gflops": entry["profile"]["flops"] / 1e9 if "flops" in entry["profile"] else None,
+            "cpu_latency_ms_mean": entry["profile"].get("cpu_latency_ms_mean"),
         })
     rows.sort(key=lambda r: (r["accuracy"], r["f1"]), reverse=True)
     return rows
@@ -171,7 +189,7 @@ def _fmt_p(p):
     return f"{p:.4g}"
 
 
-def render_markdown(payload, metric_results, correlation_rows, h01, h02, ranking):
+def render_markdown(payload, metric_results, correlation_rows, h01, h02, ranking, mcnemar_result):
     lines = ["# Module 3 — Statistical Analysis Report", ""]
     lines.append(f"Classes: {payload['config']['class_names']} | Device used for evaluation: {payload['config']['device']}")
     lines.append("")
@@ -184,13 +202,19 @@ def render_markdown(payload, metric_results, correlation_rows, h01, h02, ranking
     else:
         lines.append(
             f"- {h01['primary_model']} test accuracy: **{h01['test_accuracy']:.4f}** "
-            f"(threshold: {h01['threshold']:.0%})"
+            f"(95% Wilson CI {h01['wilson_ci'][0]:.4f}-{h01['wilson_ci'][1]:.4f}; threshold: {h01['threshold']:.0%})"
         )
+        if h01["cv_accuracy_mean"] is not None:
+            lines.append(f"- {h01['primary_model']} {h01['cv_folds']}-fold CV accuracy: {h01['cv_accuracy_mean']:.4f} "
+                         f"+/- {h01['cv_accuracy_std']:.4f}")
+        if h01["ci_includes_threshold"]:
+            lines.append(f"- Note: the confidence interval includes {h01['threshold']:.0%}, so the verdict "
+                         "rests on the point estimate; state the interval and the CV mean alongside it.")
         lines.append(
             f"- Precision: {h01['precision']:.4f} | Recall: {h01['recall']:.4f} | "
             f"F1: {h01['f1']:.4f} | Specificity: {h01['specificity']:.4f}"
         )
-        lines.append(f"- **Verdict: {h01['verdict']}**")
+        lines.append(f"- **Verdict: {h01['verdict']}** (primary evidence: holdout point estimate)")
     lines.append("")
 
     lines.append("### H02 / H12 — Lightweight comparison")
@@ -199,25 +223,61 @@ def render_markdown(payload, metric_results, correlation_rows, h01, h02, ranking
     else:
         for other, comp in h02["comparisons"].items():
             p, s = comp["params"], comp["size_mb"]
-            lines.append(
+            line = (
                 f"- vs {other}: params {p[h02['primary_model']]:,} vs {p[other]:,} "
                 f"({'lighter' if p['lighter'] else 'not lighter'}); "
                 f"size {s[h02['primary_model']]:.2f}MB vs {s[other]:.2f}MB "
                 f"({'lighter' if s['lighter'] else 'not lighter'})"
             )
-        lines.append(f"- **Verdict: {h02['verdict']}** (descriptive comparison; see latency_ms below for the tested distribution)")
+            if "flops" in comp:
+                f = comp["flops"]
+                line += (f"; GFLOPs/image {f[h02['primary_model']] / 1e9:.3f} vs {f[other] / 1e9:.3f} "
+                         f"({'lighter' if f['lighter'] else 'not lighter'})")
+            lines.append(line)
+        lines.append(f"- **Verdict: {h02['verdict']}** (descriptive comparison; see latency_ms / cpu_latency_ms "
+                     "below for the tested distributions)")
     lines.append("")
 
     lines.append("## Model Ranking (by test accuracy, then F1)")
     lines.append("")
-    lines.append("| Rank | Model | Accuracy | F1 | Params | Size (MB) | Latency (ms/img) |")
-    lines.append("|---|---|---|---|---|---|---|")
+    has_cpu = all(r["gflops"] is not None for r in ranking)
+    extra_head, extra_rule = (" GFLOPs/img | CPU latency (ms/img) |", "---|---|") if has_cpu else ("", "")
+    lines.append("| Rank | Model | Accuracy | F1 | Params | Size (MB) | Latency (ms/img) |" + extra_head)
+    lines.append("|---|---|---|---|---|---|---|" + extra_rule)
     for i, r in enumerate(ranking, start=1):
+        extra = f" {r['gflops']:.3f} | {r['cpu_latency_ms_mean']:.3f} |" if has_cpu else ""
         lines.append(
             f"| {i} | {r['model']} | {r['accuracy']:.4f} | {r['f1']:.4f} | "
-            f"{r['params']:,} | {r['size_mb']:.2f} | {r['latency_ms_mean']:.3f} |"
+            f"{r['params']:,} | {r['size_mb']:.2f} | {r['latency_ms_mean']:.3f} |" + extra
         )
     lines.append("")
+
+    sources = {e["profile"].get("latency_source") for e in payload["models"].values()} - {None}
+    if sources:
+        lines.append(f"Latency: {'; '.join(sorted(sources))}.")
+        lines.append("")
+    cpu = next((e["profile"].get("cpu_latency_settings") for e in payload["models"].values()), None)
+    if cpu:
+        lines.append(f"CPU latency: batch size {cpu['batch_size']}, {cpu['threads']} threads, {cpu['warmup']} warm-up + "
+                     f"{cpu['runs']} timed images, first of two passes in opposite model orders. "
+                     "FLOPs: one 224x224 image (a multiply-add counts as 2).")
+        lines.append("")
+
+    seeds = {m: e["seed_replicates"] for m, e in payload["models"].items() if e.get("seed_replicates")}
+    if seeds:
+        tags = next(iter(seeds.values()))["tags"]
+        lines.append("## Holdout Across Training Seeds")
+        lines.append("")
+        lines.append(f"Same configuration retrained with different seeds ({', '.join(tags)}); the hypothesis "
+                     "verdicts above use the first run only.")
+        lines.append("")
+        lines.append("| Model | " + " | ".join(f"Acc ({t})" for t in tags) + " | Acc mean +/- std | F1 mean +/- std |")
+        lines.append("|---|" + "---|" * len(tags) + "---|---|")
+        for model, r in seeds.items():
+            lines.append(f"| {model} | " + " | ".join(f"{a:.4f}" for a in r["accuracy"]) +
+                         f" | {r['accuracy_mean']:.4f} +/- {r['accuracy_std']:.4f} | "
+                         f"{r['f1_mean']:.4f} +/- {r['f1_std']:.4f} |")
+        lines.append("")
 
     lines.append("## Per-Metric Statistical Tests")
     lines.append("")
@@ -248,6 +308,10 @@ def render_markdown(payload, metric_results, correlation_rows, h01, h02, ranking
                 f"**Repeated Measures ANOVA:** F={test['f_statistic']:.4f}, p={_fmt_p(test['p_value'])}, "
                 f"{'significant' if test['significant'] else 'not significant'}"
             )
+            lines.append(
+                f"- Greenhouse-Geisser epsilon = {test['gg_epsilon']:.3f}, corrected p = {_fmt_p(test['p_value_gg'])} "
+                f"({'significant' if test['significant_gg'] else 'not significant'})"
+            )
             if test["tukey"]:
                 lines.append("")
                 lines.append("**Tukey HSD post-hoc:**")
@@ -257,6 +321,16 @@ def render_markdown(payload, metric_results, correlation_rows, h01, h02, ranking
                     lines.append(
                         f"| {row['group1']} | {row['group2']} | {row['meandiff']:.4f} | "
                         f"{_fmt_p(row['p_adj'])} | {row['reject']} |"
+                    )
+            if test.get("paired_t_holm"):
+                lines.append("")
+                lines.append("**Paired t-tests (Holm-corrected; respects the matched folds/images):**")
+                lines.append("| Group 1 | Group 2 | Mean diff | t | p | p (Holm) | Reject H0 |")
+                lines.append("|---|---|---|---|---|---|---|")
+                for row in test["paired_t_holm"]:
+                    lines.append(
+                        f"| {row['group1']} | {row['group2']} | {row['meandiff']:.4f} | {row['t_statistic']:.3f} | "
+                        f"{_fmt_p(row['p_value'])} | {_fmt_p(row['p_holm'])} | {row['reject']} |"
                     )
         else:
             lines.append(
@@ -270,6 +344,46 @@ def render_markdown(payload, metric_results, correlation_rows, h01, h02, ranking
                 lines.append("|---|---|")
                 for pair, p in test["nemenyi"].items():
                     lines.append(f"| {pair.replace('|', ' vs ')} | {_fmt_p(p)} |")
+        lines.append("")
+
+    lines.append("## Holdout McNemar Tests (exact, Holm-corrected)")
+    lines.append("")
+    if "skipped" in mcnemar_result:
+        lines.append(f"Skipped: {mcnemar_result['skipped']}")
+    else:
+        lines.append(f"Paired on the same {mcnemar_result['n_images']} test images.")
+        lines.append("")
+        lines.append("| Model A | Model B | Only A correct | Only B correct | p | p (Holm) | Reject H0 |")
+        lines.append("|---|---|---|---|---|---|---|")
+        for r in mcnemar_result["pairs"]:
+            lines.append(
+                f"| {r['model_a']} | {r['model_b']} | {r['only_a_correct']} | {r['only_b_correct']} | "
+                f"{_fmt_p(r['p_value'])} | {_fmt_p(r['p_holm'])} | {r['reject']} |"
+            )
+    lines.append("")
+
+    per_crop = {m: e["per_crop"] for m, e in payload["models"].items() if e.get("per_crop")}
+    if per_crop:
+        lines.append("## Holdout Results per Crop")
+        lines.append("")
+        lines.append("Counts are shown because some cells are tiny (e.g. healthy coconut); treat those as inconclusive.")
+        lines.append("")
+        lines.append("| Model | Crop | n (healthy / diseased) | Accuracy | Healthy recall | Diseased recall |")
+        lines.append("|---|---|---|---|---|---|")
+        for model, crops in per_crop.items():
+            for crop, r in crops.items():
+                hr = "n/a" if r["healthy_recall"] is None else f"{r['healthy_recall']:.4f}"
+                dr = "n/a" if r["diseased_recall"] is None else f"{r['diseased_recall']:.4f}"
+                lines.append(f"| {model} | {crop} | {r['n']} ({r['n_healthy']} / {r['n_diseased']}) | "
+                             f"{r['accuracy']:.4f} | {hr} (n={r['n_healthy']}) | {dr} |")
+        lines.append("")
+
+    gate_rows = [(m, g, r) for m, e in payload["models"].items() for g, r in e.get("gates", {}).items()]
+    if gate_rows:
+        lines.append("## Holdout Sanity Gates")
+        lines.append("")
+        for m, g, r in gate_rows:
+            lines.append(f"- {m} {g}: {'pass' if r['passed'] else 'FAIL'} ({r['detail']})")
         lines.append("")
 
     lines.append("## Pearson Correlations (complexity vs. performance)")
@@ -290,20 +404,22 @@ def render_markdown(payload, metric_results, correlation_rows, h01, h02, ranking
 # Entry point
 # ---------------------------------------------------------------------------
 
-def main(metrics_path=METRICS_PATH, report_dir=REPORT_DIR, alpha=ALPHA):
+def main(metrics_path, report_dir, alpha=ALPHA):
     with open(metrics_path, encoding="utf-8") as f:
         payload = json.load(f)
 
     arrays = payload["arrays"]
-    metric_results = {metric: run_metric_pipeline(arrays, metric, alpha=alpha) for metric in METRICS}
+    metrics = METRICS + (("cpu_latency_ms",) if arrays.get("cpu_latency_ms") else ())
+    metric_results = {metric: run_metric_pipeline(arrays, metric, alpha=alpha) for metric in metrics}
     correlation_rows = format_correlations(payload["correlations"])
     h01 = evaluate_h01(payload)
     h02 = evaluate_h02(payload)
     ranking = rank_models(payload)
+    mcnemar_result = run_mcnemar(arrays, alpha=alpha)
 
     os.makedirs(report_dir, exist_ok=True)
 
-    report_md = render_markdown(payload, metric_results, correlation_rows, h01, h02, ranking)
+    report_md = render_markdown(payload, metric_results, correlation_rows, h01, h02, ranking, mcnemar_result)
     md_path = os.path.join(report_dir, "report.md")
     with open(md_path, "w", encoding="utf-8") as f:
         f.write(report_md)
@@ -314,6 +430,7 @@ def main(metrics_path=METRICS_PATH, report_dir=REPORT_DIR, alpha=ALPHA):
         "h01": h01,
         "h02": h02,
         "ranking": ranking,
+        "mcnemar": mcnemar_result,
     }
     json_path = os.path.join(report_dir, "results.json")
     with open(json_path, "w", encoding="utf-8") as f:
@@ -326,9 +443,16 @@ def main(metrics_path=METRICS_PATH, report_dir=REPORT_DIR, alpha=ALPHA):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Module 3: statistical analysis of Module 2's evaluation output.")
-    parser.add_argument("--metrics-path", default=METRICS_PATH, help="Path to performance_metrics.json.")
-    parser.add_argument("--report-dir", default=REPORT_DIR, help="Directory to write report.md / results.json into.")
+    parser.add_argument("--tag", help="Run name: reads outputs/runs/<tag>/performance_metrics.json and writes "
+                                      "outputs/runs/<tag>/statistical_reports/.")
+    parser.add_argument("--metrics-path", help="Path to performance_metrics.json (overrides --tag).")
+    parser.add_argument("--report-dir", help="Directory to write report.md / results.json into (overrides --tag).")
     parser.add_argument("--alpha", type=float, default=ALPHA, help="Significance level (default 0.05).")
     args = parser.parse_args()
 
-    main(metrics_path=args.metrics_path, report_dir=args.report_dir, alpha=args.alpha)
+    if not args.tag and not (args.metrics_path and args.report_dir):
+        parser.error("give --tag, or both --metrics-path and --report-dir")
+    run_path = os.path.join(RUNS_DIR, args.tag) if args.tag else None
+    main(metrics_path=args.metrics_path or os.path.join(run_path, "performance_metrics.json"),
+         report_dir=args.report_dir or os.path.join(run_path, "statistical_reports"),
+         alpha=args.alpha)

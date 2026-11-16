@@ -1,0 +1,4 @@
+Evaluating run 'final' on cuda | stages: aggregate | models: mobilenetv2, resnet18, vgg16
+WARNING: uncommitted changes to tracked files -- this run is recorded as dirty and must not be used for final results.
+
+Metrics saved to: C:\Users\chris\Thesis-DS16\outputs\runs\final\performance_metrics.json

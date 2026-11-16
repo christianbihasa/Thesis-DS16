@@ -1,0 +1,96 @@
+{
+  "winner": "C",
+  "noise_band": {
+    "mobilenetv2": 0.005,
+    "resnet18": 0.005,
+    "vgg16": 0.021598538322476032
+  },
+  "noise_band_source": "from A seeds [42, 43] (floor 0.005)",
+  "comparisons": [
+    {
+      "challenger": "B",
+      "incumbent": "A",
+      "seeds_challenger": [
+        42
+      ],
+      "seeds_incumbent": [
+        42
+      ],
+      "per_model": {
+        "mobilenetv2": {
+          "challenger": 0.0776420535960872,
+          "incumbent": 0.07716972927717484,
+          "diff": 0.00047232431891235105,
+          "delta": 0.005,
+          "outcome": "tie"
+        },
+        "resnet18": {
+          "challenger": 0.07037239611518346,
+          "incumbent": 0.07951676538666552,
+          "diff": -0.009144369271482058,
+          "delta": 0.005,
+          "outcome": "better"
+        },
+        "vgg16": {
+          "challenger": 0.08932839383631341,
+          "incumbent": 0.08932839383631341,
+          "diff": 0.0,
+          "delta": 0.021598538322476032,
+          "outcome": "tie"
+        }
+      },
+      "checks": {
+        "rule1_better_in_2_of_3": false,
+        "rule2_no_model_worse": true,
+        "rule3_gates_pass": true
+      },
+      "gate_failures": {},
+      "challenger_wins": false,
+      "borderline_models": []
+    },
+    {
+      "challenger": "C",
+      "incumbent": "A",
+      "seeds_challenger": [
+        42,
+        43
+      ],
+      "seeds_incumbent": [
+        42,
+        43
+      ],
+      "per_model": {
+        "mobilenetv2": {
+          "challenger": 0.061763556461158185,
+          "incumbent": 0.0770256462471719,
+          "diff": -0.015262089786013712,
+          "delta": 0.005,
+          "outcome": "better"
+        },
+        "resnet18": {
+          "challenger": 0.059299399439167226,
+          "incumbent": 0.0775660541849324,
+          "diff": -0.018266654745765172,
+          "delta": 0.005,
+          "outcome": "better"
+        },
+        "vgg16": {
+          "challenger": 0.07283344981906302,
+          "incumbent": 0.10012766299755144,
+          "diff": -0.027294213178488416,
+          "delta": 0.021598538322476032,
+          "outcome": "better"
+        }
+      },
+      "checks": {
+        "rule1_better_in_2_of_3": true,
+        "rule2_no_model_worse": true,
+        "rule3_gates_pass": true
+      },
+      "gate_failures": {},
+      "challenger_wins": true,
+      "borderline_models": []
+    }
+  ],
+  "recommend_second_seed_for": null
+}

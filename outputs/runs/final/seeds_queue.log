@@ -1,0 +1,13 @@
+2026-10-08 22:21:34 QUEUE_START pid=4900 (waiting for CV to finish)
+2026-10-09 04:21:33 CV finished cleanly; GPU idle 2 min before starting
+2026-10-09 04:23:33 START final-s43 holdout (abl-C-s43 checkpoints) attempt 1
+2026-10-09 04:24:07 DONE final-s43 holdout (abl-C-s43 checkpoints) in 0.6 min
+2026-10-09 04:24:07 START final-s44 train mobilenetv2 attempt 1
+2026-10-09 04:38:50 DONE final-s44 train mobilenetv2 in 14.7 min
+2026-10-09 04:38:50 START final-s44 train resnet18 attempt 1
+2026-10-09 04:54:14 DONE final-s44 train resnet18 in 15.4 min
+2026-10-09 04:54:14 START final-s44 train vgg16 attempt 1
+2026-10-09 06:25:53 DONE final-s44 train vgg16 in 91.7 min
+2026-10-09 06:25:53 START final-s44 holdout attempt 1
+2026-10-09 06:26:27 DONE final-s44 holdout in 0.6 min
+2026-10-09 06:26:27 QUEUE_END

@@ -1,51 +1,75 @@
+"""Module 2 evaluation, in stages that can run separately (and in parallel on several GPUs):
+
+  --holdout    test-set metrics, Wilson CI, per-crop table, confusion matrices, gates G5/G6
+  --latency    batch-size-1 latency for all models back to back, measured twice (2nd pass reversed)
+  --cv         stratified k-fold CV, one result file per (model, fold); finished folds are skipped
+  --aggregate  combines the pieces into performance_metrics.json for Module 3
+
+With no stage flags it runs all four in that order (--skip-cv leaves out --cv). Holdout and latency
+run before CV so latency is never measured on a GPU that has just spent hours training.
+
+Outputs go to outputs/runs/<tag>/; checkpoints are read from saved_models/<checkpoint-tag>/.
+"""
+
 import argparse
-import json
-import math
 import os
+import platform
 import sys
 import tempfile
 import time
 
 import matplotlib
 
-matplotlib.use("Agg")  # Headless backend: plots are written to disk, never shown.
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
 import torch
-import torch.nn as nn
 from scipy.stats import pearsonr
 from sklearn.metrics import confusion_matrix, precision_recall_fscore_support
 from sklearn.model_selection import StratifiedKFold, train_test_split
-from torch.utils.data import DataLoader, Subset
+from statsmodels.stats.proportion import proportion_confint
+from torch.utils.data import Subset
 
 # Ensures the repo root is on sys.path so `src.*` absolute imports resolve
 # regardless of the working directory this script is launched from.
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, REPO_ROOT)
 
-from src.module1_preprocessing.preprocessing import compute_class_weights, full_dataset, test_loader
+from src.module1_preprocessing.preprocessing import (
+    EXPECTED_TEST_FINGERPRINT,
+    SPLIT_SEED,
+    compute_class_weights,
+    full_dataset,
+    make_loader,
+    sha256_file,
+    test_dataset,
+    test_fingerprint,
+    test_indices,
+    train_augmented_dataset,
+)
+from src.module2_training import gates
+from src.module2_training.run_utils import (
+    MODELS_DIR, keep_awake, provenance, read_json, run_dir, set_seed, warn_if_dirty, write_json)
 from src.module2_training.train_all import (
+    CONFIGS,
+    DEFAULT_SEED,
+    EARLY_STOPPING_PATIENCE,
     EPOCHS,
-    LEARNING_RATE,
     MODEL_BUILDERS,
     NUM_CLASSES,
-    SAVE_DIR,
     TARGET_VAL_ACCURACY,
+    build_training_components,
+    recipe,
 )
 from src.module2_training.trainer import ModelTrainer
 
-# Anchored to the repo root (like dataset_path in preprocessing.py) so output
-# locations don't depend on the working directory the script is launched from.
-CONFUSION_DIR = os.path.join(REPO_ROOT, "outputs", "confusion_matrices")
-METRICS_PATH = os.path.join(REPO_ROOT, "outputs", "logs", "performance_metrics.json")
-
-SEED = 42
 N_FOLDS = 5
+CV_SEED = SPLIT_SEED    # Fold assignment and each fold's inner validation split (fixed, like the holdout split).
 CV_VAL_FRACTION = 0.1   # Share of each CV training fold held out for early stopping / best-weight selection.
-CV_BATCH_SIZE = 32
-LATENCY_WARMUP = 10
+LATENCY_WARMUP = 50     # D8: the sweep's first ~28 timed samples after a 10-image warm-up were still slow.
 LATENCY_RUNS = 100
+CPU_THREADS = 4         # Plan D7: fixed thread count so CPU latency is reproducible (closer to a phone than all cores).
 
 
 # ---------------------------------------------------------------------------
@@ -104,6 +128,27 @@ def compute_metrics(y_true, y_pred, num_classes=NUM_CLASSES):
     }
 
 
+def wilson_ci(correct, total, alpha=0.05):
+    low, high = proportion_confint(correct, total, alpha=alpha, method="wilson")
+    return {"low": float(low), "high": float(high), "confidence": 1 - alpha, "method": "wilson"}
+
+
+def per_crop_breakdown(y_true, y_pred, crops):
+    """Accuracy and per-class recall for each crop, always with counts (coconut has only ~10
+    healthy test images, so its healthy recall must never be read without n)."""
+    rows = {}
+    for crop in sorted(set(crops)):
+        idx = [i for i, c in enumerate(crops) if c == crop]
+        t, p = y_true[idx], y_pred[idx]
+        row = {"n": len(idx), "n_healthy": int((t == 0).sum()), "n_diseased": int((t == 1).sum()),
+               "accuracy": float((t == p).mean())}
+        for cls, key in ((0, "healthy_recall"), (1, "diseased_recall")):
+            mask = t == cls
+            row[key] = float((p[mask] == cls).mean()) if mask.any() else None
+        rows[crop] = row
+    return rows
+
+
 def normalize_confusion_matrix(cm):
     """Row-normalizes a confusion matrix so each true-class row sums to 1 (empty rows stay 0)."""
     cm = np.asarray(cm, dtype=float)
@@ -111,7 +156,7 @@ def normalize_confusion_matrix(cm):
     return np.divide(cm, row_sums, out=np.zeros_like(cm), where=row_sums > 0)
 
 
-def save_confusion_matrix_plot(cm, class_names, model_name, out_dir=CONFUSION_DIR):
+def save_confusion_matrix_plot(cm, class_names, model_name, out_dir):
     """Saves a row-normalized confusion matrix heatmap as <model_name>_confusion_matrix.png."""
     os.makedirs(out_dir, exist_ok=True)
     normalized = normalize_confusion_matrix(cm)
@@ -141,14 +186,14 @@ def save_confusion_matrix_plot(cm, class_names, model_name, out_dir=CONFUSION_DI
 
 
 # ---------------------------------------------------------------------------
-# Model loading and profiling
+# Model loading and latency
 # ---------------------------------------------------------------------------
 
-def load_saved_model(name, device, save_dir=SAVE_DIR):
+def load_saved_model(name, device, checkpoint_tag):
     """Rebuilds the architecture (no pretrained download) and loads <name>_best.pth into it."""
-    path = os.path.join(save_dir, f"{name}_best.pth")
+    path = os.path.join(MODELS_DIR, checkpoint_tag, f"{name}_best.pth")
     if not os.path.isfile(path):
-        raise FileNotFoundError(f"Missing checkpoint '{path}'. Run train_all.py first.")
+        raise FileNotFoundError(f"Missing checkpoint '{path}'. Run train_all.py --tag {checkpoint_tag} first.")
 
     model = MODEL_BUILDERS[name](pretrained=False)
     model.load_state_dict(torch.load(path, map_location=device, weights_only=True))
@@ -160,19 +205,12 @@ def _sync(device):
         torch.cuda.synchronize()
 
 
-def profile_model(model, checkpoint_path, dataset, device):
-    """Profiles parameter count, checkpoint size on disk (MB) and batch-size-1 inference latency."""
-    params = sum(p.numel() for p in model.parameters())
-    size_mb = os.path.getsize(checkpoint_path) / (1024 ** 2)
-
-    model.eval()
-    n_images = min(LATENCY_RUNS, len(dataset))
-    samples = [dataset[i][0].unsqueeze(0).to(device) for i in range(n_images)]
-
+def measure_latency(model, samples, device, warmup):
+    """Batch-size-1 inference time (ms) for each sample image."""
     latencies_ms = []
     with torch.inference_mode():
         # Warm-up runs absorb cuDNN autotuning / lazy CUDA initialization costs.
-        for _ in range(LATENCY_WARMUP):
+        for _ in range(warmup):
             model(samples[0])
         _sync(device)
 
@@ -182,89 +220,226 @@ def profile_model(model, checkpoint_path, dataset, device):
             model(image)
             _sync(device)  # Kernel launches are asynchronous; wait for completion before stopping the clock.
             latencies_ms.append((time.perf_counter() - start) * 1000.0)
+    return latencies_ms
 
+
+def latency_stats(samples):
+    q1, median, q3 = np.percentile(samples, [25, 50, 75])
     return {
-        "params": int(params),
-        "size_mb": float(size_mb),
-        "latency_ms_mean": float(np.mean(latencies_ms)),
-        "latency_ms_std": float(np.std(latencies_ms, ddof=1)) if len(latencies_ms) > 1 else 0.0,
-        "latency_ms_samples": latencies_ms,
+        "mean": float(np.mean(samples)),
+        "std": float(np.std(samples, ddof=1)) if len(samples) > 1 else 0.0,
+        "median": float(median),
+        "iqr": float(q3 - q1),
     }
 
 
 # ---------------------------------------------------------------------------
-# 5-fold cross-validation
+# Stages
 # ---------------------------------------------------------------------------
 
-def cross_validate(name, device, n_folds=N_FOLDS, epochs=EPOCHS):
-    """Stratified k-fold CV on `full_dataset`, retraining `name` from pretrained weights per fold.
+def stage_holdout(tag, checkpoint_tag, model_names, device, prov):
+    """Test-set evaluation (the first and only time a final configuration touches the test set)."""
+    loader = make_loader(test_dataset, shuffle=False)
+    crops = [full_dataset.crops[i] for i in test_indices]
+    out_dir = run_dir(tag, "holdout")
 
-    Each fold's training portion is split again (stratified) into train/validation
-    so early stopping and best-weight selection never touch the held-out fold.
-    """
-    targets = np.array(full_dataset.targets)
-    indices = np.arange(len(targets))
-    skf = StratifiedKFold(n_splits=n_folds, shuffle=True, random_state=SEED)
-
-    fold_accuracy, fold_f1 = [], []
-
-    for fold, (train_val_idx, held_out_idx) in enumerate(skf.split(indices, targets), start=1):
-        print(f"\n--- {name}: CV fold {fold}/{n_folds} ---")
-        torch.manual_seed(SEED + fold)
-
-        train_idx, val_idx = train_test_split(
-            train_val_idx,
-            test_size=CV_VAL_FRACTION,
-            stratify=targets[train_val_idx],
-            random_state=SEED,
-        )
-
-        train_loader = DataLoader(Subset(full_dataset, train_idx.tolist()), batch_size=CV_BATCH_SIZE, shuffle=True)
-        val_loader = DataLoader(Subset(full_dataset, val_idx.tolist()), batch_size=CV_BATCH_SIZE, shuffle=False)
-        held_out_loader = DataLoader(Subset(full_dataset, held_out_idx.tolist()), batch_size=CV_BATCH_SIZE, shuffle=False)
-
-        model = MODEL_BUILDERS[name](pretrained=True)
-        optimizer = torch.optim.Adam(model.parameters(), lr=LEARNING_RATE)
-
-        # Class weights computed from this fold's own training split (not the
-        # full dataset), same imbalance-correction approach as train_all.py.
-        fold_weights = compute_class_weights(targets[train_idx].tolist()).to(device)
-
-        # Fold checkpoints are throwaway, so they go to a temp dir and never overwrite saved_models/.
-        with tempfile.TemporaryDirectory() as tmp_dir:
-            trainer = ModelTrainer(
-                model=model,
-                train_loader=train_loader,
-                val_loader=val_loader,
-                criterion=nn.CrossEntropyLoss(weight=fold_weights),
-                optimizer=optimizer,
-                epochs=epochs,
-                save_dir=tmp_dir,
-                model_name=f"{name}_fold{fold}",
-                target_val_accuracy=TARGET_VAL_ACCURACY,
-            )
-            trainer.train()
-
-        y_true, y_pred = predict(trainer.model, held_out_loader, device)
+    for name in model_names:
+        print(f"\n{'=' * 60}\nHoldout: {name}\n{'=' * 60}")
+        model, checkpoint_path = load_saved_model(name, device, checkpoint_tag)
+        y_true, y_pred = predict(model, loader, device)
         metrics = compute_metrics(y_true, y_pred)
-        fold_accuracy.append(metrics["accuracy"])
-        fold_f1.append(metrics["f1"])
-        print(f"{name} fold {fold} held-out accuracy: {metrics['accuracy']:.4f}")
+        correct = int((y_true == y_pred).sum())
 
-        del trainer, model, optimizer
+        entry = {
+            "model": name,
+            "checkpoint": {"tag": checkpoint_tag, "path": checkpoint_path, "sha256": sha256_file(checkpoint_path)},
+            "test_metrics": {k: v for k, v in metrics.items() if k not in ("per_class", "confusion_matrix")},
+            "per_class": metrics["per_class"],
+            "confusion_matrix": metrics["confusion_matrix"],
+            "confusion_matrix_normalized": normalize_confusion_matrix(metrics["confusion_matrix"]).tolist(),
+            "confusion_matrix_plot": save_confusion_matrix_plot(
+                metrics["confusion_matrix"], full_dataset.classes, name, run_dir(tag, "confusion_matrices")),
+            "accuracy_wilson_ci": wilson_ci(correct, len(y_true)),
+            "per_crop": per_crop_breakdown(y_true, y_pred, crops),
+            "gates": gates.holdout_gates(y_true.tolist(), y_pred.tolist(), test_fingerprint,
+                                         EXPECTED_TEST_FINGERPRINT),
+            "predictions": {"y_true": y_true.tolist(), "y_pred": y_pred.tolist()},
+            "provenance": prov,
+        }
+        write_json(os.path.join(out_dir, f"{name}.json"), entry)
+
+        ci = entry["accuracy_wilson_ci"]
+        print(f"Test  Acc: {metrics['accuracy']:.4f} [95% CI {ci['low']:.4f}, {ci['high']:.4f}] | "
+              f"Prec: {metrics['precision']:.4f} | Rec: {metrics['recall']:.4f} | "
+              f"F1: {metrics['f1']:.4f} | Spec: {metrics['specificity']:.4f}")
+        for crop, row in entry["per_crop"].items():
+            hr = "n/a" if row["healthy_recall"] is None else f"{row['healthy_recall']:.3f}"
+            print(f"  {crop:<8} n={row['n']:>4} ({row['n_healthy']} healthy) acc={row['accuracy']:.4f} "
+                  f"healthy recall={hr} (n={row['n_healthy']})")
+        gates.print_gates(name, entry["gates"])
+
+        del model
         if device.type == "cuda":
             torch.cuda.empty_cache()
 
-    return {
-        "fold_accuracy": fold_accuracy,
-        "fold_f1": fold_f1,
-        "accuracy_mean": float(np.mean(fold_accuracy)),
-        "accuracy_std": float(np.std(fold_accuracy, ddof=1)),
-    }
+
+def stage_latency(tag, checkpoint_tag, model_names, device, warmup, runs, prov):
+    """Latency for all models back to back, then again in reverse order (plan §6.3): if a model's
+    mean moves by more than one std between the passes, the measurement is unstable (scenario S16)."""
+    n_images = min(runs, len(test_dataset))
+    samples = [test_dataset[i][0].unsqueeze(0).to(device) for i in range(n_images)]
+    passes = {name: {} for name in model_names}
+
+    for pass_name, order in (("pass1", model_names), ("pass2_reversed", list(reversed(model_names)))):
+        for name in order:
+            model, checkpoint_path = load_saved_model(name, device, checkpoint_tag)
+            passes[name][pass_name] = measure_latency(model, samples, device, warmup)
+            passes[name]["checkpoint_path"] = checkpoint_path
+            passes[name]["params"] = int(sum(p.numel() for p in model.parameters()))
+            print(f"Latency {pass_name:<15} {name:<12} {np.mean(passes[name][pass_name]):.3f} ms/image")
+            del model
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
+
+    out_dir = run_dir(tag, "latency")
+    for name in model_names:
+        p1, p2 = latency_stats(passes[name]["pass1"]), latency_stats(passes[name]["pass2_reversed"])
+        agree = abs(p1["mean"] - p2["mean"]) <= p1["std"]
+        write_json(os.path.join(out_dir, f"{name}.json"), {
+            "model": name,
+            "params": passes[name]["params"],
+            "size_mb": os.path.getsize(passes[name]["checkpoint_path"]) / (1024 ** 2),
+            "settings": {"batch_size": 1, "warmup": warmup, "runs": n_images,
+                         "device": torch.cuda.get_device_name(0) if device.type == "cuda" else "cpu"},
+            "pass1": {**p1, "samples": passes[name]["pass1"]},
+            "pass2_reversed": {**p2, "samples": passes[name]["pass2_reversed"]},
+            "passes_agree": agree,
+            "provenance": prov,
+        })
+        if not agree:
+            print(f"WARNING: {name} latency differs between passes by more than 1 std "
+                  f"({p1['mean']:.3f} vs {p2['mean']:.3f} ms) -- see scenario S16.")
+
+
+def count_flops(model, sample):
+    """Floating-point operations for one image (a multiply-add counts as 2, so MACs = FLOPs / 2)."""
+    from torch.utils.flop_counter import FlopCounterMode
+    with FlopCounterMode(display=False) as counter, torch.inference_mode():
+        model(sample)
+    return int(counter.get_total_flops())
+
+
+def stage_cpu_profile(tag, checkpoint_tag, model_names, warmup, runs, threads, prov):
+    """Supplementary computational profile (plan D7): FLOPs per image and batch-size-1 CPU latency
+    with a fixed thread count, measured like the GPU stage -- all models back to back, then again in
+    reverse order (scenario S16 check)."""
+    torch.set_num_threads(threads)
+    device = torch.device("cpu")
+    n_images = min(runs, len(test_dataset))
+    samples = [test_dataset[i][0].unsqueeze(0) for i in range(n_images)]
+    passes = {name: {} for name in model_names}
+
+    for pass_name, order in (("pass1", model_names), ("pass2_reversed", list(reversed(model_names)))):
+        for name in order:
+            model, checkpoint_path = load_saved_model(name, device, checkpoint_tag)
+            if "flops" not in passes[name]:
+                passes[name]["flops"] = count_flops(model, samples[0])
+            passes[name][pass_name] = measure_latency(model, samples, device, warmup)
+            print(f"CPU latency {pass_name:<15} {name:<12} {np.mean(passes[name][pass_name]):.3f} ms/image")
+            del model
+
+    out_dir = run_dir(tag, "cpu_profile")
+    for name in model_names:
+        p1, p2 = latency_stats(passes[name]["pass1"]), latency_stats(passes[name]["pass2_reversed"])
+        agree = abs(p1["mean"] - p2["mean"]) <= p1["std"]
+        write_json(os.path.join(out_dir, f"{name}.json"), {
+            "model": name,
+            "flops": passes[name]["flops"],
+            "macs": passes[name]["flops"] // 2,
+            "settings": {"batch_size": 1, "warmup": warmup, "runs": n_images, "device": "cpu",
+                         "threads": threads, "cpu": platform.processor()},
+            "pass1": {**p1, "samples": passes[name]["pass1"]},
+            "pass2_reversed": {**p2, "samples": passes[name]["pass2_reversed"]},
+            "passes_agree": agree,
+            "provenance": prov,
+        })
+        print(f"{name}: {passes[name]['flops'] / 1e9:.3f} GFLOPs per image")
+        if not agree:
+            print(f"WARNING: {name} CPU latency differs between passes by more than 1 std "
+                  f"({p1['mean']:.3f} vs {p2['mean']:.3f} ms) -- see scenario S16.")
+
+
+def cv_splits(n_folds):
+    targets = np.array(full_dataset.targets)
+    skf = StratifiedKFold(n_splits=n_folds, shuffle=True, random_state=CV_SEED)
+    return targets, list(skf.split(np.arange(len(targets)), targets))
+
+
+def stage_cv(tag, config_name, seed, model_names, n_folds, fold_ids, cv_epochs, device, prov):
+    """Stratified k-fold CV, retraining each model from pretrained weights per fold with the same
+    recipe as train_all.py. Each fold's training portion is split again (stratified) into
+    train/validation, so early stopping never sees the held-out fold. Augmentation (config C)
+    applies to the fold's training images only."""
+    cfg = CONFIGS[config_name]
+    targets, splits = cv_splits(n_folds)
+    out_dir = run_dir(tag, "cv_folds")
+    fold_recipe = {**recipe(config_name, cv_epochs), "seed": seed, "n_folds": n_folds,
+                   "cv_seed": CV_SEED, "cv_val_fraction": CV_VAL_FRACTION}
+
+    for name in model_names:
+        for fold in fold_ids:
+            path = os.path.join(out_dir, f"{name}_fold{fold}.json")
+            if os.path.isfile(path):
+                if read_json(path).get("recipe") == fold_recipe:
+                    print(f"{name} fold {fold}/{n_folds}: already done, skipping")
+                    continue
+                raise SystemExit(f"{path} exists with a different recipe; use a new --tag instead of mixing.")
+
+            print(f"\n--- {name}: CV fold {fold}/{n_folds} ({config_name}, seed {seed + fold}) ---")
+            train_val_idx, held_out_idx = splits[fold - 1]
+            train_idx, val_idx = train_test_split(
+                train_val_idx, test_size=CV_VAL_FRACTION, stratify=targets[train_val_idx], random_state=CV_SEED)
+
+            source = train_augmented_dataset if cfg["augment"] else full_dataset
+            train_loader = make_loader(Subset(source, train_idx.tolist()), shuffle=True)
+            val_loader = make_loader(Subset(full_dataset, val_idx.tolist()), shuffle=False)
+            held_out_loader = make_loader(Subset(full_dataset, held_out_idx.tolist()), shuffle=False)
+
+            set_seed(seed + fold)
+            model = MODEL_BUILDERS[name](pretrained=True)
+            # Class weights from this fold's own training split, same approach as train_all.py.
+            fold_weights = compute_class_weights(targets[train_idx].tolist()).to(device)
+            criterion, optimizer, scheduler = build_training_components(model, fold_weights, cfg)
+
+            # Fold checkpoints are throwaway, so they go to a temp dir and never touch saved_models/.
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                trainer = ModelTrainer(
+                    model=model, train_loader=train_loader, val_loader=val_loader, criterion=criterion,
+                    optimizer=optimizer, scheduler=scheduler, epochs=cv_epochs,
+                    patience=EARLY_STOPPING_PATIENCE, save_dir=tmp_dir, model_name=f"{name}_fold{fold}",
+                    target_val_accuracy=TARGET_VAL_ACCURACY,
+                )
+                history = trainer.train()
+
+            y_true, y_pred = predict(trainer.model, held_out_loader, device)
+            metrics = compute_metrics(y_true, y_pred)
+            history["gates"] = gates.training_gates(history, targets[val_idx].tolist(), cv_epochs)
+            write_json(path, {
+                "model": name, "fold": fold, "recipe": fold_recipe,
+                "accuracy": metrics["accuracy"], "f1": metrics["f1"], "metrics": metrics,
+                "n_train": len(train_idx), "n_val": len(val_idx), "n_held_out": len(held_out_idx),
+                "history": history, "provenance": prov,
+            })
+            print(f"{name} fold {fold} held-out accuracy: {metrics['accuracy']:.4f} | F1: {metrics['f1']:.4f}")
+            gates.print_gates(f"{name} fold {fold}", history["gates"])
+
+            del trainer, model, optimizer, scheduler
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
 
 
 # ---------------------------------------------------------------------------
-# Complexity vs. performance correlation
+# Aggregation (performance_metrics.json, same schema Module 3 has always read)
 # ---------------------------------------------------------------------------
 
 def complexity_correlations(models):
@@ -293,30 +468,13 @@ def complexity_correlations(models):
     return result
 
 
-# ---------------------------------------------------------------------------
-# Output
-# ---------------------------------------------------------------------------
-
-def _json_safe(obj):
-    """Recursively converts numpy types and NaN/inf to JSON-valid Python values (NaN -> null)."""
-    if isinstance(obj, dict):
-        return {str(k): _json_safe(v) for k, v in obj.items()}
-    if isinstance(obj, (list, tuple)):
-        return [_json_safe(v) for v in obj]
-    if isinstance(obj, np.ndarray):
-        return _json_safe(obj.tolist())
-    if isinstance(obj, np.generic):
-        return _json_safe(obj.item())
-    if isinstance(obj, float) and not math.isfinite(obj):
-        return None
-    return obj
-
-
 def build_module3_arrays(models):
     """Groups raw per-observation arrays by metric, then model, for direct use in Module 3 tests."""
     arrays = {"latency_ms": {}, "cv_accuracy": {}, "cv_f1": {}, "y_true": {}, "y_pred": {}}
     for name, entry in models.items():
         arrays["latency_ms"][name] = entry["profile"]["latency_ms_samples"]
+        if "cpu_latency_ms_samples" in entry["profile"]:
+            arrays.setdefault("cpu_latency_ms", {})[name] = entry["profile"]["cpu_latency_ms_samples"]
         arrays["y_true"][name] = entry["predictions"]["y_true"]
         arrays["y_pred"][name] = entry["predictions"]["y_pred"]
         if entry["cross_validation"] is not None:
@@ -325,99 +483,236 @@ def build_module3_arrays(models):
     return arrays
 
 
-def save_metrics_json(payload, path=METRICS_PATH):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(_json_safe(payload), f, indent=2)
-    return path
+def collect_cv(tag, name, n_folds):
+    folds = []
+    for fold in range(1, n_folds + 1):
+        path = os.path.join(REPO_ROOT, "outputs", "runs", tag, "cv_folds", f"{name}_fold{fold}.json")
+        if not os.path.isfile(path):
+            return None, fold
+        folds.append(read_json(path))
+    acc = [f["accuracy"] for f in folds]
+    f1 = [f["f1"] for f in folds]
+    return {
+        "fold_accuracy": acc,
+        "fold_f1": f1,
+        "accuracy_mean": float(np.mean(acc)),
+        "accuracy_std": float(np.std(acc, ddof=1)),
+        "f1_mean": float(np.mean(f1)),
+        "f1_std": float(np.std(f1, ddof=1)),
+        "recipe": folds[0]["recipe"],
+        "fold_gates_failed": {f["fold"]: gates.failed_blocking(f["history"]["gates"]) for f in folds
+                              if gates.failed_blocking(f["history"]["gates"])},
+    }, None
+
+
+def latency_from_repeats(name, repeat_tags):
+    """Scenario S16 (plan §9): when a measurement is unstable, it is re-measured several times and the
+    median of the repeats is reported. Each repeat's value per image is the mean of its two passes
+    (both model orders); the per-image series is the median of that across repeats, so Module 3 still
+    pairs models by image. The headline latency is the median of the repeats' means."""
+    repeats = [read_json(os.path.join(REPO_ROOT, "outputs", "runs", t, "latency", f"{name}.json"))
+               for t in repeat_tags]
+    per_repeat = [(np.array(r["pass1"]["samples"]) + np.array(r["pass2_reversed"]["samples"])) / 2
+                  for r in repeats]
+    per_image = np.median(np.stack(per_repeat), axis=0)
+    return {
+        "per_image": per_image.tolist(),
+        "repeat_means": [float(x.mean()) for x in per_repeat],
+        "median_of_repeat_means": float(np.median([x.mean() for x in per_repeat])),
+        "all_repeats_agree": all(r["passes_agree"] for r in repeats),
+        "settings": {**repeats[0]["settings"], "repeat_tags": list(repeat_tags)},
+    }
+
+
+def collect_seed_replicates(tag, name, seed_tags):
+    """Holdout accuracy/F1 of the same config trained with other seeds (reported as mean +/- std)."""
+    tags = [tag, *seed_tags]
+    metrics = [read_json(os.path.join(REPO_ROOT, "outputs", "runs", t, "holdout", f"{name}.json"))["test_metrics"]
+               for t in tags]
+    acc, f1 = [m["accuracy"] for m in metrics], [m["f1"] for m in metrics]
+    return {"tags": tags, "accuracy": acc, "f1": f1,
+            "accuracy_mean": float(np.mean(acc)), "accuracy_std": float(np.std(acc, ddof=1)),
+            "f1_mean": float(np.mean(f1)), "f1_std": float(np.std(f1, ddof=1))}
+
+
+def stage_aggregate(tag, model_names, n_folds, device, latency_repeat_tags=None, seed_tags=None):
+    base = os.path.join(REPO_ROOT, "outputs", "runs", tag)
+    models, missing_cv, prov = {}, [], None
+    for name in model_names:
+        holdout_path = os.path.join(base, "holdout", f"{name}.json")
+        latency_path = os.path.join(base, "latency", f"{name}.json")
+        for p in (holdout_path, latency_path):
+            if not os.path.isfile(p):
+                raise SystemExit(f"Cannot aggregate: missing {p}. Run --holdout and --latency first.")
+        holdout, latency = read_json(holdout_path), read_json(latency_path)
+        prov = prov or holdout["provenance"]
+        cv, missing_fold = collect_cv(tag, name, n_folds)
+        if cv is None:
+            missing_cv.append(f"{name} fold {missing_fold}")
+
+        profile = {
+            "params": latency["params"],
+            "size_mb": latency["size_mb"],
+            "latency_ms_mean": latency["pass1"]["mean"],
+            "latency_ms_std": latency["pass1"]["std"],
+            "latency_ms_median": latency["pass1"]["median"],
+            "latency_ms_iqr": latency["pass1"]["iqr"],
+            "latency_ms_samples": latency["pass1"]["samples"],
+            "latency_ms_repeat_reversed": latency["pass2_reversed"],
+            "latency_passes_agree": latency["passes_agree"],
+            "latency_settings": latency["settings"],
+            "latency_source": "single measurement (pass 1)",
+        }
+        if latency_repeat_tags:
+            rep = latency_from_repeats(name, latency_repeat_tags)
+            profile.update({
+                **{f"latency_ms_{k}": v for k, v in latency_stats(rep["per_image"]).items()},
+                "latency_ms_mean": rep["median_of_repeat_means"],
+                "latency_ms_samples": rep["per_image"],
+                "latency_ms_repeat_means": rep["repeat_means"],
+                "latency_passes_agree": rep["all_repeats_agree"],
+                "latency_settings": rep["settings"],
+                "latency_source": (f"median of {len(latency_repeat_tags)} repeats (scenario S16); per-image "
+                                   "samples are the per-image median across repeats of the two-pass mean"),
+                "latency_superseded_measurement": {
+                    "pass1": {k: v for k, v in latency["pass1"].items() if k != "samples"},
+                    "pass2_reversed": {k: v for k, v in latency["pass2_reversed"].items() if k != "samples"},
+                    "passes_agree": latency["passes_agree"],
+                },
+            })
+
+        cpu_path = os.path.join(base, "cpu_profile", f"{name}.json")
+        if os.path.isfile(cpu_path):
+            cpu = read_json(cpu_path)
+            profile.update({
+                "flops": cpu["flops"],
+                "macs": cpu["macs"],
+                **{f"cpu_latency_ms_{k}": v for k, v in latency_stats(cpu["pass1"]["samples"]).items()},
+                "cpu_latency_ms_samples": cpu["pass1"]["samples"],
+                "cpu_latency_ms_repeat_reversed": {k: v for k, v in cpu["pass2_reversed"].items() if k != "samples"},
+                "cpu_latency_passes_agree": cpu["passes_agree"],
+                "cpu_latency_settings": cpu["settings"],
+            })
+
+        models[name] = {
+            "test_metrics": holdout["test_metrics"],
+            "per_class": holdout["per_class"],
+            "confusion_matrix": holdout["confusion_matrix"],
+            "confusion_matrix_normalized": holdout["confusion_matrix_normalized"],
+            "confusion_matrix_plot": holdout["confusion_matrix_plot"],
+            "accuracy_wilson_ci": holdout["accuracy_wilson_ci"],
+            "per_crop": holdout["per_crop"],
+            "gates": holdout["gates"],
+            "checkpoint": holdout["checkpoint"],
+            "profile": profile,
+            "cross_validation": cv,
+            "seed_replicates": collect_seed_replicates(tag, name, seed_tags) if seed_tags else None,
+            "predictions": holdout["predictions"],
+        }
+
+    if missing_cv:
+        print(f"Note: cross-validation incomplete ({', '.join(missing_cv)}); cv_* arrays left out.")
+
+    any_cv = next((m["cross_validation"] for m in models.values() if m["cross_validation"]), None)
+    latency_settings = next(iter(models.values()))["profile"]["latency_settings"]
+    payload = {
+        "config": {
+            "device": str(device),
+            "class_names": list(full_dataset.classes),
+            "seed": SPLIT_SEED,
+            "test_fingerprint": test_fingerprint,
+            "cv_folds": n_folds if any_cv else None,
+            "cv_recipe": any_cv["recipe"] if any_cv else None,
+            "cv_val_fraction": CV_VAL_FRACTION if any_cv else None,
+            "std_ddof": 1,
+            "latency": latency_settings,
+            "metric_definitions": {
+                "accuracy": "overall correct / total",
+                "macro_accuracy": "mean of one-vs-rest accuracies across classes",
+                "precision_recall_f1_specificity": "macro-averaged across classes",
+                "accuracy_wilson_ci": "95% Wilson score interval for holdout accuracy",
+            },
+            "provenance": prov,
+        },
+        "models": models,
+        "correlations": complexity_correlations(models),
+        "arrays": build_module3_arrays(models),
+    }
+    path = write_json(os.path.join(base, "performance_metrics.json"), payload)
+    print(f"\nMetrics saved to: {path}")
+    return payload
 
 
 # ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
 
-def main(run_cv=True, n_folds=N_FOLDS, cv_epochs=EPOCHS):
+def main(tag, checkpoint_tag=None, config_name="A", seed=DEFAULT_SEED, model_names=None, stages=None,
+         n_folds=N_FOLDS, fold_ids=None, cv_epochs=EPOCHS, latency_warmup=LATENCY_WARMUP,
+         latency_runs=LATENCY_RUNS, latency_repeat_tags=None, seed_tags=None, cpu_threads=CPU_THREADS):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    class_names = list(full_dataset.classes)
-    print(f"Evaluating on device: {device} | classes: {class_names}")
+    checkpoint_tag = checkpoint_tag or tag
+    model_names = model_names or list(MODEL_BUILDERS)
+    stages = stages or ["holdout", "latency", "cv", "aggregate"]
+    fold_ids = fold_ids or list(range(1, n_folds + 1))
+    print(f"Evaluating run '{tag}' on {device} | stages: {', '.join(stages)} | models: {', '.join(model_names)}")
 
-    models = {}
-    for name in MODEL_BUILDERS:
-        print(f"\n{'=' * 60}\nEvaluating {name}\n{'=' * 60}")
+    keep_awake()
+    prov = provenance()
+    warn_if_dirty(prov)
 
-        model, checkpoint_path = load_saved_model(name, device)
-
-        # Holdout test-set metrics (the 10% split from Module 1).
-        y_true, y_pred = predict(model, test_loader, device)
-        metrics = compute_metrics(y_true, y_pred)
-        metrics["confusion_matrix_normalized"] = normalize_confusion_matrix(metrics["confusion_matrix"]).tolist()
-        plot_path = save_confusion_matrix_plot(metrics["confusion_matrix"], class_names, name)
-
-        profile = profile_model(model, checkpoint_path, test_loader.dataset, device)
-
-        print(
-            f"Test  Acc: {metrics['accuracy']:.4f} | Prec: {metrics['precision']:.4f} | "
-            f"Rec: {metrics['recall']:.4f} | F1: {metrics['f1']:.4f} | Spec: {metrics['specificity']:.4f}"
-        )
-        print(
-            f"Params: {profile['params']:,} | Size: {profile['size_mb']:.2f} MB | "
-            f"Latency: {profile['latency_ms_mean']:.2f} ms/image"
-        )
-
-        # Free the evaluation copy before cross-validation builds fresh models.
-        del model
-        if device.type == "cuda":
-            torch.cuda.empty_cache()
-
-        cross_validation = cross_validate(name, device, n_folds, cv_epochs) if run_cv else None
-        if cross_validation is not None:
-            print(
-                f"{n_folds}-fold CV accuracy: {cross_validation['accuracy_mean']:.4f} "
-                f"+/- {cross_validation['accuracy_std']:.4f}"
-            )
-
-        models[name] = {
-            "test_metrics": {k: v for k, v in metrics.items() if k not in ("per_class", "confusion_matrix", "confusion_matrix_normalized")},
-            "per_class": metrics["per_class"],
-            "confusion_matrix": metrics["confusion_matrix"],
-            "confusion_matrix_normalized": metrics["confusion_matrix_normalized"],
-            "confusion_matrix_plot": plot_path,
-            "profile": profile,
-            "cross_validation": cross_validation,
-            "predictions": {"y_true": y_true.tolist(), "y_pred": y_pred.tolist()},
-        }
-
-    payload = {
-        "config": {
-            "device": str(device),
-            "class_names": class_names,
-            "seed": SEED,
-            "cv_folds": n_folds if run_cv else None,
-            "cv_epochs": cv_epochs if run_cv else None,
-            "cv_val_fraction": CV_VAL_FRACTION if run_cv else None,
-            "std_ddof": 1,
-            "latency": {"batch_size": 1, "warmup": LATENCY_WARMUP, "runs": LATENCY_RUNS},
-            "metric_definitions": {
-                "accuracy": "overall correct / total",
-                "macro_accuracy": "mean of one-vs-rest accuracies across classes",
-                "precision_recall_f1_specificity": "macro-averaged across classes",
-            },
-        },
-        "models": models,
-        "correlations": complexity_correlations(models),
-        "arrays": build_module3_arrays(models),
-    }
-
-    path = save_metrics_json(payload)
-    print(f"\nMetrics saved to: {path}")
-    return payload
+    if "holdout" in stages:
+        stage_holdout(tag, checkpoint_tag, model_names, device, prov)
+    if "latency" in stages:
+        stage_latency(tag, checkpoint_tag, model_names, device, latency_warmup, latency_runs, prov)
+    if "cpu_profile" in stages:
+        stage_cpu_profile(tag, checkpoint_tag, model_names, latency_warmup, latency_runs, cpu_threads, prov)
+    if "cv" in stages:
+        stage_cv(tag, config_name, seed, model_names, n_folds, fold_ids, cv_epochs, device, prov)
+    if "aggregate" in stages:
+        stage_aggregate(tag, list(MODEL_BUILDERS), n_folds, device, latency_repeat_tags, seed_tags)
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Evaluate saved models on the test split and run k-fold CV.")
-    parser.add_argument("--skip-cv", action="store_true", help="Skip cross-validation (it retrains every model per fold).")
+    parser = argparse.ArgumentParser(description="Evaluate saved models: holdout, latency, k-fold CV, aggregate.")
+    parser.add_argument("--tag", required=True, help="Run name; outputs go to outputs/runs/<tag>/.")
+    parser.add_argument("--checkpoint-tag", help="Read checkpoints from saved_models/<checkpoint-tag>/ (default: --tag).")
+    parser.add_argument("--config", choices=sorted(CONFIGS), default="A", help="Training recipe for CV folds.")
+    parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help="Training seed for CV (fold k uses seed + k).")
+    parser.add_argument("--models", help="Comma-separated subset (default: all three).")
+    parser.add_argument("--holdout", action="store_true", help="Run the holdout test-set stage.")
+    parser.add_argument("--latency", action="store_true", help="Run the latency stage.")
+    parser.add_argument("--cv", action="store_true", help="Run the cross-validation stage.")
+    parser.add_argument("--aggregate", action="store_true", help="Combine stage outputs into performance_metrics.json.")
+    parser.add_argument("--cpu-profile", action="store_true",
+                        help="Supplementary stage: FLOPs per image and batch-size-1 CPU latency (not run by default).")
+    parser.add_argument("--cpu-threads", type=int, default=CPU_THREADS, help="Threads for --cpu-profile (default 4).")
+    parser.add_argument("--skip-cv", action="store_true", help="With no stage flags: run everything except CV.")
     parser.add_argument("--folds", type=int, default=N_FOLDS, help="Number of CV folds (default: 5).")
+    parser.add_argument("--fold-ids", help="Comma-separated subset of folds to run, e.g. 1,2 (1-based).")
     parser.add_argument("--cv-epochs", type=int, default=EPOCHS, help="Max epochs per CV fold (early stopping still applies).")
+    parser.add_argument("--latency-warmup", type=int, default=LATENCY_WARMUP)
+    parser.add_argument("--latency-runs", type=int, default=LATENCY_RUNS)
+    parser.add_argument("--latency-repeat-tags",
+                        help="Aggregate only: comma-separated tags of latency re-measurements (scenario S16); "
+                             "latency is then the median of these repeats.")
+    parser.add_argument("--seed-tags", help="Aggregate only: comma-separated tags of extra-seed holdout runs, "
+                                            "reported as mean +/- std alongside --tag.")
     args = parser.parse_args()
 
-    main(run_cv=not args.skip_cv, n_folds=args.folds, cv_epochs=args.cv_epochs)
+    chosen = [s for s in ("holdout", "latency", "cpu_profile", "cv", "aggregate") if getattr(args, s)]
+    if not chosen:
+        chosen = ["holdout", "latency", "aggregate"] if args.skip_cv else ["holdout", "latency", "cv", "aggregate"]
+    selected = args.models.split(",") if args.models else None
+    if selected and any(m not in MODEL_BUILDERS for m in selected):
+        parser.error(f"--models must be from {list(MODEL_BUILDERS)}")
+    folds = [int(f) for f in args.fold_ids.split(",")] if args.fold_ids else None
+    if folds and any(not 1 <= f <= args.folds for f in folds):
+        parser.error(f"--fold-ids must be between 1 and {args.folds}")
+
+    main(tag=args.tag, checkpoint_tag=args.checkpoint_tag, config_name=args.config, seed=args.seed,
+         model_names=selected, stages=chosen, n_folds=args.folds, fold_ids=folds, cv_epochs=args.cv_epochs,
+         latency_warmup=args.latency_warmup, latency_runs=args.latency_runs,
+         latency_repeat_tags=args.latency_repeat_tags.split(",") if args.latency_repeat_tags else None,
+         seed_tags=args.seed_tags.split(",") if args.seed_tags else None,
+         cpu_threads=args.cpu_threads)

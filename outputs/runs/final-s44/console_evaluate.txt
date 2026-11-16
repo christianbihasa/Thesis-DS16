@@ -1,0 +1,33 @@
+
+$ -m src.module2_training.evaluate --tag final-s44 --config C --holdout
+Evaluating run 'final-s44' on cuda | stages: holdout | models: mobilenetv2, resnet18, vgg16
+
+============================================================
+Holdout: mobilenetv2
+============================================================
+Test  Acc: 0.9652 [95% CI 0.9572, 0.9717] | Prec: 0.9347 | Rec: 0.9634 | F1: 0.9481 | Spec: 0.9634
+  coconut  n=1075 (10 healthy) acc=0.9981 healthy recall=1.000 (n=10)
+  corn     n= 438 (191 healthy) acc=0.9932 healthy recall=1.000 (n=191)
+  rice     n= 958 (302 healthy) acc=0.9154 healthy recall=0.934 (n=302)
+  [PASS] mobilenetv2 G5_both_classes: healthy recall 0.9602, diseased recall 0.9665 (both >= 0.80)
+  [PASS] mobilenetv2 G6_same_test_set: fingerprint matches; y_true matches the LR sweep
+
+============================================================
+Holdout: resnet18
+============================================================
+Test  Acc: 0.9705 [95% CI 0.9630, 0.9764] | Prec: 0.9444 | Rec: 0.9681 | F1: 0.9556 | Spec: 0.9681
+  coconut  n=1075 (10 healthy) acc=1.0000 healthy recall=1.000 (n=10)
+  corn     n= 438 (191 healthy) acc=1.0000 healthy recall=1.000 (n=191)
+  rice     n= 958 (302 healthy) acc=0.9238 healthy recall=0.940 (n=302)
+  [PASS] resnet18 G5_both_classes: healthy recall 0.9642, diseased recall 0.9721 (both >= 0.80)
+  [PASS] resnet18 G6_same_test_set: fingerprint matches; y_true matches the LR sweep
+
+============================================================
+Holdout: vgg16
+============================================================
+Test  Acc: 0.9721 [95% CI 0.9648, 0.9779] | Prec: 0.9473 | Rec: 0.9699 | F1: 0.9580 | Spec: 0.9699
+  coconut  n=1075 (10 healthy) acc=0.9981 healthy recall=1.000 (n=10)
+  corn     n= 438 (191 healthy) acc=1.0000 healthy recall=1.000 (n=191)
+  rice     n= 958 (302 healthy) acc=0.9301 healthy recall=0.944 (n=302)
+  [PASS] vgg16 G5_both_classes: healthy recall 0.9662, diseased recall 0.9736 (both >= 0.80)
+  [PASS] vgg16 G6_same_test_set: fingerprint matches; y_true matches the LR sweep

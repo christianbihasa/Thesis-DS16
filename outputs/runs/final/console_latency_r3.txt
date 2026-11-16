@@ -1,0 +1,7 @@
+Evaluating run 'final-lat-r3' on cuda | stages: latency | models: mobilenetv2, resnet18, vgg16
+Latency pass1           mobilenetv2  2.416 ms/image
+Latency pass1           resnet18     1.519 ms/image
+Latency pass1           vgg16        4.779 ms/image
+Latency pass2_reversed  vgg16        4.774 ms/image
+Latency pass2_reversed  resnet18     1.350 ms/image
+Latency pass2_reversed  mobilenetv2  2.390 ms/image

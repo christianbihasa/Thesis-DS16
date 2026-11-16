@@ -1,0 +1,46 @@
+{
+  "tag": "abl-B-s42",
+  "model": "mobilenetv2",
+  "seed": 42,
+  "recipe": {
+    "config": "B",
+    "optimizer": "adam",
+    "weight_decay": 0.0,
+    "scheduler": true,
+    "augment": false,
+    "learning_rate": 0.0001,
+    "scheduler_settings": {
+      "mode": "min",
+      "factor": 0.1,
+      "patience": 1,
+      "threshold": 0.0,
+      "min_lr": 1e-06
+    },
+    "max_epochs": 25,
+    "early_stopping_patience": 5,
+    "batch_size": 32,
+    "loss": "CrossEntropyLoss, inverse-frequency class weights from the training split"
+  },
+  "started": "2026-10-08 14:32:15",
+  "finished": "2026-10-08 14:38:30",
+  "train_seconds": 374.75038146972656,
+  "checkpoint": "C:\\Users\\chris\\Thesis-DS16\\saved_models\\abl-B-s42\\mobilenetv2_best.pth",
+  "provenance": {
+    "git_commit": "e3c979786b2ec73753e5768faf4adb29172aa4e9",
+    "git_dirty": false,
+    "host": "CHRISTIAN-LOUIE",
+    "gpu": {
+      "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+      "count_visible": 1,
+      "driver": "617.14"
+    },
+    "torch": "2.14.0+cu130",
+    "cuda": "13.0",
+    "python": "3.14.6",
+    "manifest_sha256": "aa6f6428a5744577e49b10bb989ce3700b5ca2bbef598fbb1c586a038af84fce",
+    "image_source": "cache",
+    "cache_sha256": "32fe21fae487a203e9249e3cf94837feb2e4f3229fd1d3d95f29ff6fa2dd80de",
+    "test_fingerprint": "ad6aa0ecfb81ba3a6544fed5dd1bf6b0e0c79dbb46ff9a125f5ee74f4c3ca316",
+    "recorded_at": "2026-10-08 14:32:15"
+  }
+}
