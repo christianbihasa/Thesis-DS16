@@ -127,13 +127,15 @@ Thesis-DS16/
 │   │   ├── holdout_tests.py        # Exact McNemar between models (Holm), Wilson interval
 │   │   ├── correlation_tests.py    # Reformats evaluate.py's Pearson correlations
 │   │   └── run_all.py              # Orchestrator: branch logic, H01/H02 verdicts, ranking, report
-│   └── demo/                   # Defense demo (see src/demo/README.md)
-│       ├── app.py              # Offline Gradio GUI: single photo, batch, model comparison, model card
-│       ├── inference.py        # Loads checkpoints, preprocesses photos exactly like the evaluation
-│       ├── gradcam.py          # Grad-CAM heatmaps
-│       ├── parity_check.py     # Demo predictions vs. the thesis holdout predictions
-│       ├── onnx_export.py      # ONNX export + verification + CPU timing
-│       └── onnx_predict.py     # Predictor that needs only numpy, Pillow and onnxruntime
+│   ├── demo/                   # Defense demo (see src/demo/README.md)
+│   │   ├── app.py              # Offline Gradio GUI: single photo, batch, model comparison, model card
+│   │   ├── inference.py        # Loads checkpoints, preprocesses photos exactly like the evaluation
+│   │   ├── gradcam.py          # Grad-CAM heatmaps
+│   │   ├── parity_check.py     # Demo predictions vs. the thesis holdout predictions
+│   │   ├── onnx_export.py      # ONNX export + verification + CPU timing
+│   │   └── onnx_predict.py     # Predictor that needs only numpy, Pillow and onnxruntime
+│   └── walkthrough/            # Chapter IV.C figures (see src/walkthrough/README.md)
+│       └── trace_pipeline.py   # Sample images through Modules 1-3, a figure + console screenshot per step
 ├── saved_models/<tag>/         # Best weights per run, *.pth (git-ignored)
 └── outputs/
     ├── runs/<tag>/             # Everything one run produces (see below)
