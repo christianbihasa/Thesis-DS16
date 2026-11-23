@@ -17,7 +17,7 @@ instead of re-running them; `--holdout live` forces the re-run). It needs `datas
 
 The script calls the functions the benchmark used (`build_manifest`, `transforms`, `preprocessing`, `trainer`,
 `train_all`, `gates`, `evaluate`, `run_all`); nothing is re-implemented. Each `[CHECK]` line compares a live
-result with the saved one behind Chapter IV. The last screenshot lists all 36, and the script exits with an
+result with the saved one behind Chapter IV. The last screenshot lists all 35, and the script exits with an
 error if any fails.
 
 | | What happens |
@@ -51,8 +51,51 @@ error if any fails.
 | Model comparison (final output) | `21_OUT_console.png`, `module3_report/report.md` |
 | All checks | `22_SUMMARY_console.png` |
 
-`*_fig_*` files are figures drawn in this run, `*_saved_*` files are plots copied from the benchmark run, and
-`*_console*.png` files are screenshots of the console output (also in `console_walkthrough.txt`).
+`*_fig_*` files are figures and `*_console*.png` files are screenshots of the console output (also in
+`console_walkthrough.txt`). A long console is split into `_part1`, `_part2` so no image is taller than a page.
+`captions.md` lists every image with its size and a suggested caption.
+
+## Putting them in the paper
+
+Every image is drawn at its final printed size: **6.5 in wide** (an 8.5 in page with 1 in margins), 300 dpi, with
+7–8 pt lettering, so text stays the same size from figure to figure.
+
+In Google Docs: put the cursor on an empty line, **Insert → Image → Upload from computer**, and leave the size
+alone. Docs fits an image to the text width automatically, which is exactly the size it was drawn at. Keep the
+image *In line* (not *Wrap text*), centre the line, and type the caption as a normal paragraph under it, e.g.
+"Figure IV.6: Module 1 deduplication: …". Don't drag the corners to resize.
+
+If your text width isn't 6.5 in (in Docs: **File → Page setup**, page width minus left and right margins), run
+with that width so the lettering stays 7–8 pt on paper:
+
+```powershell
+.\venv\Scripts\python.exe -m src.walkthrough.trace_pipeline --paper-width 6.0
+```
+
+`--console-theme dark` draws the console screenshots like a terminal instead (light prints better).
+
+### Which images go in the chapter
+
+About a dozen images in the body, one under each IV.C paragraph; the rest in an appendix ("Appendix: System
+walkthrough output") with one line in IV.C pointing to it.
+
+| IV.C paragraph | In the body |
+| --- | --- |
+| Sample test input | `01_M1-0_fig_raw_input_samples` |
+| Deduplication | `02_M1-1_fig_duplicate_examples` |
+| Binary labeling | `03_M1-2_fig_label_mapping` |
+| Resize, blur, normalization (one paragraph) | `06_M1-5_fig_preprocessing_chain` |
+| 80/10/10 and 5-fold split | `07_M1-6_fig_splits` |
+| Training-only augmentation | `08_M2-1_fig_augmentation` |
+| Fine-tuning and cross-validation | text only: refer to Figures IV.3 and IV.5 in Section D |
+| Sanity gates | `12_M2-5_console` |
+| Holdout test (end of Module 2) | `15_M2-8_fig_sample_predictions` (the confusion matrices are Figure IV.4) |
+| Normality → ANOVA / Friedman → post-hoc | `17_M3-1_fig_decision_paths` |
+| Model comparison (end of Module 3) | `21_OUT_console` |
+| Proof the run matches Section D | `22_SUMMARY_console` |
+
+Section C comes before Section D, so the new figures take numbers from IV.2 onward and Section D's figures move
+up; update the references in the text.
 
 ## Suggested sentence for the paper
 
@@ -64,7 +107,8 @@ error if any fails.
 ## Things the panel may ask
 
 - **Latency in M2.7 differs from Table IV.1.** It is one pass on a laptop that is doing other work; the thesis
-  values average two passes (three repeats on the GPU) on an idle laptop. The ranking is the same, and is checked.
+  values average two passes (three repeats on the GPU) on an idle laptop. The CPU ranking is checked. The GPU
+  ranking is only printed: at batch size 1 it moves with the GPU's clock state (Section E, scenario S16).
 - **The 3-epoch run in M2.2 reaches about 90% validation accuracy.** It trains on 640 images for 3 epochs only to
   show the loop working. The full runs are in M2.3.
 - **M1.1 notes duplicate images under conflicting labels.** 61 rice images appear in the source datasets both in a

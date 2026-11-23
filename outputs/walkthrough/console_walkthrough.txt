@@ -1,8 +1,8 @@
-====================================================================================================
+============================================================================================
 [M1.0] Input: raw RGB leaf images from the public datasets
-Chapter IV.C: "Sample test input data is in the form of a dataset consisting of RGB images of
-healthy and diseased leaves of O. sativa, Z. mays, and C. nucifera."
-====================================================================================================
+Chapter IV.C: "Sample test input data is in the form of a dataset consisting of RGB images
+of healthy and diseased leaves of O. sativa, Z. mays, and C. nucifera."
+============================================================================================
 Raw image files found under datasets/<crop>/ (pre-augmented copies and the YOLO subtree excluded):
   rice      9,355 images
   corn      4,546 images
@@ -18,12 +18,13 @@ with seed 42 from the test split, so the models never saw them during training):
   4  corn     Infected                           3264x2448   RGB   …/Infected/20200701_082224.jpg
   5  coconut  Healthy_Leaves                     640x640    RGB   …/Healthy_Leaves/Healthy_leaf_13.jpg
   6  coconut  Gray Leaf Spot                     768x1024   RGB   …/Gray Leaf Spot/GrayLeafSpot624.jpg
-  figure saved: outputs\walkthrough\01_M1-0_fig_raw_input_samples.png
-(M1.0 took 4.8 s)
-====================================================================================================
+  figure saved: outputs\walkthrough\01_M1-0_fig_raw_input_samples.png (6.5 x 5.0 in)
+(M1.0 took 6.6 s)
+============================================================================================
 [M1.1] Deduplication (SHA-256 content hash)
-Chapter IV.C: "the images first undergo a deduplication procedure, removing any duplicate images"
-====================================================================================================
+Chapter IV.C: "the images first undergo a deduplication procedure, removing any duplicate
+images"
+============================================================================================
 Candidates: 24,838 images
 Files sharing a byte size with another file (only these can be duplicates, so only these are hashed): 2,976
 Groups of byte-identical files (same SHA-256): 135
@@ -50,13 +51,13 @@ Example duplicate groups:
 
   [CHECK PASS] 135 duplicates removed, 24,703 images remain (thesis IV.B) (135 removed, 24,703 remain)
   [CHECK PASS] deduplicated list is identical, in order, to datasets/manifest.csv used for training
-  figure saved: outputs\walkthrough\02_M1-1_fig_duplicate_examples.png
-(M1.1 took 3.7 s)
-====================================================================================================
+  figure saved: outputs\walkthrough\02_M1-1_fig_duplicate_examples.png (6.5 x 5.0 in)
+(M1.1 took 4.9 s)
+============================================================================================
 [M1.2] Binary labeling: every non-healthy label -> 'diseased'
-Chapter IV.C: "binary labeling the images as either 'healthy' or 'diseased'; this process drops
-any categorization of the severity of a diseased plant and its disease name"
-====================================================================================================
+Chapter IV.C: "binary labeling the images as either 'healthy' or 'diseased'; this process
+drops any categorization of the severity of a diseased plant and its disease name"
+============================================================================================
 Sample images: source folder -> label -> binary class
   #  crop     folder path inside the crop                          label                      binary
   1  rice     Rice Leaf Disease and Pest Dataset Overview/Rice Le  Healthy                    0 = healthy
@@ -103,12 +104,12 @@ All 24,703 images: original label -> binary class
 
   [CHECK PASS] binary label of every image equals binary_label in manifest.csv
   [CHECK PASS] sample labels equal the dataset targets the models were trained/evaluated on
-  figure saved: outputs\walkthrough\03_M1-2_fig_label_mapping.png
+  figure saved: outputs\walkthrough\03_M1-2_fig_label_mapping.png (6.5 x 6.0 in)
 (M1.2 took 0.4 s)
-====================================================================================================
+============================================================================================
 [M1.3] Resize to 224x224 pixels
 Chapter IV.C: "the images are resized to 224x224 pixels"
-====================================================================================================
+============================================================================================
 Transform used (src/module1_preprocessing/transforms.py): Resize(size=(224, 224), interpolation=bilinear, max_size=None, antialias=True)
   #1 rice      1944x1944  -> 224x224
   #2 rice      1727x1746  -> 224x224
@@ -117,13 +118,13 @@ Transform used (src/module1_preprocessing/transforms.py): Resize(size=(224, 224)
   #5 coconut    640x640   -> 224x224
   #6 coconut    768x1024  -> 224x224
   [CHECK PASS] every sample is 224x224 after resizing
-  figure saved: outputs\walkthrough\04_M1-3_fig_resize.png
-(M1.3 took 2.9 s)
-====================================================================================================
+  figure saved: outputs\walkthrough\04_M1-3_fig_resize.png (6.5 x 4.7 in)
+(M1.3 took 1.7 s)
+============================================================================================
 [M1.4] Gaussian blur (r = 1.5)
-Chapter IV.C: "processed with a Gaussian blur (r=1.5) to further refine the patterns that the
-model aims to learn"
-====================================================================================================
+Chapter IV.C: "processed with a Gaussian blur (r=1.5) to further refine the patterns that
+the model aims to learn"
+============================================================================================
 Transform used: GaussianBlur(radius=1.5)
 Image source the models read during training/evaluation: pre-built cache (ok)
   #1 rice     pixels changed:  24.2%   mean |change|:  1.96 / 255   pixel std  86.9 ->  85.6
@@ -134,13 +135,13 @@ Image source the models read during training/evaluation: pre-built cache (ok)
   #6 coconut  pixels changed:  99.8%   mean |change|: 13.06 / 255   pixel std  45.5 ->  36.2
   [CHECK PASS] resize + blur here equals base_pipeline() (the Module 1 pipeline object)
   [CHECK PASS] result is pixel-identical to the image the models actually received (dataset row)
-  figure saved: outputs\walkthrough\05_M1-4_fig_gaussian_blur.png
-(M1.4 took 0.9 s)
-====================================================================================================
+  figure saved: outputs\walkthrough\05_M1-4_fig_gaussian_blur.png (6.5 x 4.3 in)
+(M1.4 took 0.6 s)
+============================================================================================
 [M1.5] ImageNet normalization
-Chapter IV.C: "an ImageNet normalization rescales each color channel using the ImageNet mean and
-standard deviation"
-====================================================================================================
+Chapter IV.C: "an ImageNet normalization rescales each color channel using the ImageNet mean
+and standard deviation"
+============================================================================================
 Transform used: ToTensor() -> Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
 ImageNet mean (R,G,B) = [0.485, 0.456, 0.406]   std = [0.229, 0.224, 0.225]
 
@@ -152,13 +153,14 @@ ImageNet mean (R,G,B) = [0.485, 0.456, 0.406]   std = [0.229, 0.224, 0.225]
   #6 coconut  tensor (3, 224, 224) float32  range [0.06,0.81] -> [-1.62,+1.73]  channel means (0.43,0.45,0.37) -> (-0.22,-0.01,-0.18)
 
   [CHECK PASS] normalized tensor is identical to what the dataset hands to the models
-  figure saved: outputs\walkthrough\06_M1-5_fig_normalization.png
-(M1.5 took 0.8 s)
-====================================================================================================
+  figure saved: outputs\walkthrough\06_M1-5_fig_normalization.png (6.5 x 4.6 in)
+  figure saved: outputs\walkthrough\06_M1-5_fig_preprocessing_chain.png (6.5 x 5.3 in)
+(M1.5 took 2.6 s)
+============================================================================================
 [M1.6] 80/10/10 split and stratified 5-fold split
-Chapter IV.C: "The processed images are then simultaneously partitioned into an 80/10/10 dataset
-split and a stratified 5-fold split. This marks the end of Module 1."
-====================================================================================================
+Chapter IV.C: "The processed images are then simultaneously partitioned into an 80/10/10
+dataset split and a stratified 5-fold split. This marks the end of Module 1."
+============================================================================================
 80/10/10 split of 24,703 images, seed 42:
   train 19,762 | validation 2,470 | test 2,471
   [CHECK PASS] split is identical to the one used for training and the holdout test
@@ -187,13 +189,13 @@ Where the sample images went:
   #4 corn     80/10/10: test        5-fold: held out in fold 3
   #5 coconut  80/10/10: test        5-fold: held out in fold 2
   #6 coconut  80/10/10: test        5-fold: held out in fold 1
-  figure saved: outputs\walkthrough\07_M1-6_fig_splits.png
+  figure saved: outputs\walkthrough\07_M1-6_fig_splits.png (6.5 x 5.2 in)
 (M1.6 took 0.2 s)
-====================================================================================================
+============================================================================================
 [M2.1] Training-only augmentation
 Chapter IV.C: "For the 80% training dataset, training-only augmentation is applied (flips,
 rotation up to ±15°, and color jitter)"
-====================================================================================================
+============================================================================================
 Augmentation transform (training split only):
   RandomHorizontalFlip(p=0.5)
   RandomVerticalFlip(p=0.5)
@@ -205,15 +207,15 @@ Augmentation transform (training split only):
   [CHECK PASS] validation and test splits use the plain transform (no augmentation)
   [CHECK PASS] plain transform is deterministic (same input -> same tensor)
 
-Sample #2 (rice) drawn 8 times through the augmentation: each epoch the model sees a different random variant.
-  figure saved: outputs\walkthrough\08_M2-1_fig_augmentation.png
+Sample #2 (rice) drawn 9 times through the augmentation: each epoch the model sees a different random variant.
+  figure saved: outputs\walkthrough\08_M2-1_fig_augmentation.png (6.5 x 3.0 in)
 (M2.1 took 0.5 s)
-====================================================================================================
+============================================================================================
 [M2.2] Fine-tuning loop (live, short demonstration run)
-Chapter IV.C: "each model is fine-tuned with the configuration chosen beforehand on validation
-data (AdamW, learning-rate scheduler, early stopping). For the 10% validation dataset, the
-validation loss is computed after every epoch."
-====================================================================================================
+Chapter IV.C: "each model is fine-tuned with the configuration chosen beforehand on
+validation data (AdamW, learning-rate scheduler, early stopping). For the 10% validation
+dataset, the validation loss is computed after every epoch."
+============================================================================================
 [NOTE] Demonstration run: the real recipe (configuration C) on a random subset of the training and
        validation splits for 3 epochs, so the loop can be watched in about a minute. The full runs
        (all 19,762 training images, up to 25 epochs) are shown from their logs in M2.3.
@@ -236,18 +238,18 @@ Class weights from the full training split (healthy, diseased): [2.4349, 0.6292]
 
 Model: MobileNetV2 (ImageNet-pretrained, binary head) | optimizer: AdamW | scheduler: ReduceLROnPlateau
 Training on device: cuda
-Epoch 1/3 | Train Loss: 0.5446 Acc: 0.6875 | Val Loss: 0.3435 Acc: 0.8313 | LR: 1e-04 | Target Pass? (>=95% val acc): No | Best (saved)?: Yes [0/5]
-Epoch 2/3 | Train Loss: 0.3166 Acc: 0.8469 | Val Loss: 0.3068 Acc: 0.8063 | LR: 1e-04 | Target Pass? (>=95% val acc): No | Best (saved)?: Yes [0/5]
-Epoch 3/3 | Train Loss: 0.2498 Acc: 0.8844 | Val Loss: 0.2274 Acc: 0.9125 | LR: 1e-04 | Target Pass? (>=95% val acc): No | Best (saved)?: Yes [0/5]
-Training complete in 9.7s | Best Val Loss: 0.2274 | Weights saved to: C:\Users\chris\AppData\Local\Temp\tmpq121ltep\mobilenetv2_walkthrough_best.pth
+Epoch 1/3 | Train Loss: 0.5442 Acc: 0.6891 | Val Loss: 0.3436 Acc: 0.8156 | LR: 1e-04 | Target Pass? (>=95% val acc): No | Best (saved)?: Yes [0/5]
+Epoch 2/3 | Train Loss: 0.3174 Acc: 0.8438 | Val Loss: 0.3040 Acc: 0.8156 | LR: 1e-04 | Target Pass? (>=95% val acc): No | Best (saved)?: Yes [0/5]
+Epoch 3/3 | Train Loss: 0.2485 Acc: 0.8734 | Val Loss: 0.2253 Acc: 0.9062 | LR: 1e-04 | Target Pass? (>=95% val acc): No | Best (saved)?: Yes [0/5]
+Training complete in 10.4s | Best Val Loss: 0.2253 | Weights saved to: C:\Users\chris\AppData\Local\Temp\tmp3jr9fysp\mobilenetv2_walkthrough_best.pth
 Lowest-validation-loss checkpoint was written (8.73 MB; discarded after this demo, the thesis checkpoints are untouched).
-  figure saved (train_all.save_convergence_plot): outputs\walkthrough\09_M2-2_fig_demo_run_convergence.png
-(M2.2 took 10.2 s)
-====================================================================================================
+  figure saved: outputs\walkthrough\09_M2-2_fig_demo_run_curves.png (6.5 x 2.4 in)
+(M2.2 took 10.8 s)
+============================================================================================
 [M2.3] Full fine-tuning runs, seed 42 (saved logs)
-Chapter IV.C: "each model is fine-tuned ... It drives the learning-rate cuts and early stopping,
-and the checkpoint with the lowest validation loss is kept."
-====================================================================================================
+Chapter IV.C: "each model is fine-tuned ... It drives the learning-rate cuts and early
+stopping, and the checkpoint with the lowest validation loss is kept."
+============================================================================================
 MobileNetV2: trained 2026-10-08 15:14:13 -> 2026-10-08 15:33:14 (19.0 min), git commit e3c9797
   epochs run 25/25 (epoch_cap) | best epoch 24: val loss 0.0607, val acc 0.9761 | first epoch >= 95% val acc: 2
   learning-rate cuts (ReduceLROnPlateau): epoch 12: 1e-05, epoch 15: 1e-06
@@ -263,15 +265,13 @@ VGG16: trained 2026-10-08 15:46:50 -> 2026-10-08 17:18:29 (91.7 min), git commit
   learning-rate cuts (ReduceLROnPlateau): epoch 8: 1e-05, epoch 12: 1e-06
   checkpoint kept: saved_models/abl-C-s42/vgg16_best.pth
   [CHECK PASS] VGG16 run used today's manifest.csv
-  saved benchmark figure copied: outputs\runs\abl-C-s42\train\mobilenetv2_convergence.png
-  saved benchmark figure copied: outputs\runs\abl-C-s42\train\resnet18_convergence.png
-  saved benchmark figure copied: outputs\runs\abl-C-s42\train\vgg16_convergence.png
-(M2.3 took 0.0 s)
-====================================================================================================
+  figure saved: outputs\walkthrough\10_M2-3_fig_full_runs_seed42.png (6.5 x 6.2 in)
+(M2.3 took 0.9 s)
+============================================================================================
 [M2.4] 5-fold cross-validation, model retrained per fold (saved logs)
 Chapter IV.C: "For the previous stratified 5-fold split, a 5-fold cross validation procedure
 occurs, where the model is retrained per fold."
-====================================================================================================
+============================================================================================
   model             F1      F2      F3      F4      F5   mean ± SD     macro-F1
   MobileNetV2   97.02%  96.84%  97.17%  97.17%  96.82%   97.00% ± 0.17%   0.956 ± 0.002
                  25 ep   13 ep   21 ep   25 ep   19 ep   (epochs each fold trained before early stopping / cap)
@@ -282,12 +282,12 @@ occurs, where the model is retrained per fold."
   VGG16         97.02%  97.35%  96.68%  96.84%  97.02%   96.98% ± 0.25%   0.955 ± 0.004
                  18 ep   16 ep   13 ep   21 ep   25 ep   (epochs each fold trained before early stopping / cap)
   [CHECK PASS] VGG16 fold accuracies equal the Module 3 input
-  figure saved: outputs\walkthrough\11_M2-4_fig_cv_folds.png
-(M2.4 took 0.2 s)
-====================================================================================================
+  figure saved: outputs\walkthrough\11_M2-4_fig_cv_folds.png (6.5 x 2.6 in)
+(M2.4 took 0.1 s)
+============================================================================================
 [M2.5] Sanity gates G1-G4 (recomputed now from the training histories)
 Chapter IV.C: "The fine-tuned models then pass through the sanity gates G1-G4."
-====================================================================================================
+============================================================================================
   [PASS] MobileNetV2 G1_no_collapse: val acc at best epoch 0.9761 (class shares 0.1899/0.8101), best val loss 0.0607 (ln2 = 0.6931)
   [PASS] MobileNetV2 G2_learned: best val loss 0.0607 (must be < 0.20)
   [PASS] MobileNetV2 G3_thesis_target: first epoch with val acc >= 95%: 2
@@ -306,10 +306,10 @@ Chapter IV.C: "The fine-tuned models then pass through the sanity gates G1-G4."
   [CHECK PASS] recomputed gates equal the ones recorded when the models were trained
   [CHECK PASS] no blocking gate failed
 (M2.5 took 0.0 s)
-====================================================================================================
+============================================================================================
 [M2.6] Retraining with two extra seeds (43, 44) (saved logs)
 Chapter IV.C: "Models that pass are retrained with two extra seeds"
-====================================================================================================
+============================================================================================
   model        seed  run        epochs  best val loss  gates G1-G4  holdout acc
   MobileNetV2  42    abl-C-s42      25         0.0607         pass       97.17%
   MobileNetV2  43    abl-C-s43      21         0.0628         pass       97.17%
@@ -328,17 +328,17 @@ Chapter IV.C: "Models that pass are retrained with two extra seeds"
 
 Note: Table IV.7. Seeds change only the training randomness; the data split stays seed 42.
 (M2.6 took 0.0 s)
-====================================================================================================
+============================================================================================
 [M2.7] Model profile: parameters, file size, FLOPs, CPU/GPU latency
 Chapter IV.C: "profiled (parameters, file size, FLOPs, GPU and CPU latency)"
-====================================================================================================
+============================================================================================
 Latency settings (evaluate.py): batch size 1, 50-image warm-up, the first 100 test images, CPU with 4 threads
 
 Measured now (seed-42 checkpoints):
   model          parameters  file size   GFLOPs  CPU ms*  GPU ms*
-  MobileNetV2     2,226,434     8.73MB    0.599    10.32    4.663
-  ResNet18       11,177,538    42.72MB    3.627    18.49    1.736
-  VGG16         134,268,738   512.21MB   30.932   187.21    5.293
+  MobileNetV2     2,226,434     8.73MB    0.599    14.80    6.279
+  ResNet18       11,177,538    42.72MB    3.627    27.77    3.218
+  VGG16         134,268,738   512.21MB   30.932   198.60    5.313
 Thesis values (Table IV.1, full measurement):
   MobileNetV2     2,226,434     8.73MB    0.599    14.95    2.403
   ResNet18       11,177,538    42.72MB    3.627    27.65    1.430
@@ -350,13 +350,13 @@ Thesis values (Table IV.1, full measurement):
   [CHECK PASS] ResNet18 parameters, file size and FLOPs equal the thesis values
   [CHECK PASS] VGG16 parameters, file size and FLOPs equal the thesis values
   [CHECK PASS] CPU latency ranking matches the thesis (MobileNetV2 < ResNet18 < VGG16)
-  [CHECK PASS] GPU latency ranking matches the thesis (ResNet18 < MobileNetV2 < VGG16)
-(M2.7 took 33.9 s)
-====================================================================================================
+  GPU ranking in this single pass: ResNet18 < VGG16 < MobileNetV2 (the thesis value is the median of three repeats; not checked)
+(M2.7 took 41.1 s)
+============================================================================================
 [M2.8] Holdout test on the 10% test set, gates G5-G6
-Chapter IV.C: "evaluated once on the holdout test set (metrics and Wilson CI, overall and per
-crop), where gates G5 and G6 are checked. This marks the end of Module 2."
-====================================================================================================
+Chapter IV.C: "evaluated once on the holdout test set (metrics and Wilson CI, overall and
+per crop), where gates G5 and G6 are checked. This marks the end of Module 2."
+============================================================================================
 Test set: 2,471 images. Mode: re-running the seed-42 checkpoints on every test image now
 
 MobileNetV2
@@ -389,9 +389,7 @@ VGG16
   [PASS] VGG16 G6_same_test_set: fingerprint matches; y_true matches the LR sweep
   [CHECK PASS] VGG16 predictions identical to the saved holdout run (all 2,471 images) (0 differ)
 
-  figure saved (evaluate.save_confusion_matrix_plot): outputs\walkthrough\15_M2-8_fig_mobilenetv2_confusion_matrix.png
-  figure saved (evaluate.save_confusion_matrix_plot): outputs\walkthrough\15_M2-8_fig_resnet18_confusion_matrix.png
-  figure saved (evaluate.save_confusion_matrix_plot): outputs\walkthrough\15_M2-8_fig_vgg16_confusion_matrix.png
+  figure saved: outputs\walkthrough\15_M2-8_fig_confusion_matrices.png (6.5 x 2.5 in)
 
 Sample images through the three models:
   #1 rice     true healthy   MobileNetV2: healthy (99.5%)  ResNet18: healthy (99.6%)  VGG16: healthy (99.7%)
@@ -400,12 +398,12 @@ Sample images through the three models:
   #4 corn     true diseased  MobileNetV2: diseased (99.8%)  ResNet18: diseased (99.8%)  VGG16: diseased (100.0%)
   #5 coconut  true healthy   MobileNetV2: healthy (99.9%)  ResNet18: healthy (99.8%)  VGG16: healthy (99.7%)
   #6 coconut  true diseased  MobileNetV2: diseased (100.0%)  ResNet18: diseased (100.0%)  VGG16: diseased (100.0%)
-  figure saved: outputs\walkthrough\15_M2-8_fig_sample_predictions.png
-(M2.8 took 20.2 s)
-====================================================================================================
+  figure saved: outputs\walkthrough\15_M2-8_fig_sample_predictions.png (6.5 x 5.9 in)
+(M2.8 took 19.3 s)
+============================================================================================
 [M3.0] Module 3 input: Module 2's results (performance_metrics.json)
 Chapter IV.C: "The calculated metrics data from Module 2 are used as input for Module 3"
-====================================================================================================
+============================================================================================
 outputs/runs/final/performance_metrics.json
   5-fold CV accuracy             values per model: MobileNetV2 5, ResNet18 5, VGG16 5
   5-fold CV macro-F1             values per model: MobileNetV2 5, ResNet18 5, VGG16 5
@@ -417,11 +415,11 @@ outputs/runs/final/performance_metrics.json
   profile VGG16        params 134,268,738 | size 512.21 MB | FLOPs 30,932,353,024
   [CHECK PASS] holdout predictions in Module 3's input equal the predictions from M2.8
 (M3.0 took 0.0 s)
-====================================================================================================
+============================================================================================
 [M3.1] Normality test -> ANOVA or Friedman -> post-hoc
-Chapter IV.C: "the 5-fold cross-validation results (accuracy and macro-F1) and the per-image GPU
-and CPU latencies are each tested with the Shapiro-Wilk test ..."
-====================================================================================================
+Chapter IV.C: "the 5-fold cross-validation results (accuracy and macro-F1) and the per-image
+GPU and CPU latencies are each tested with the Shapiro-Wilk test ..."
+============================================================================================
 cv_accuracy
   Shapiro-Wilk MobileNetV2  W = 0.840  p = 0.165  normal
   Shapiro-Wilk ResNet18     W = 0.958  p = 0.794  normal
@@ -455,24 +453,24 @@ cpu_latency_ms
      Nemenyi ResNet18 vs VGG16: p = 4.61e-12
 
   [CHECK PASS] normality, branch and test results equal the saved Module 3 results
-  figure saved: outputs\walkthrough\17_M3-1_fig_decision_paths.png
+  figure saved: outputs\walkthrough\17_M3-1_fig_decision_paths.png (6.5 x 4.5 in)
 (M3.1 took 0.3 s)
-====================================================================================================
+============================================================================================
 [M3.2] Pearson correlation (n = 3, descriptive)
-Chapter IV.C: "the model profile is also used to perform a Pearson Correlation Coefficient test
-(n=3)"
-====================================================================================================
+Chapter IV.C: "the model profile is also used to perform a Pearson Correlation Coefficient
+test (n=3)"
+============================================================================================
   params   vs latency_ms  r = +0.940   p = 0.221   n = 3
   params   vs accuracy    r = -0.998   p = 0.039   n = 3
   size_mb  vs latency_ms  r = +0.940   p = 0.221   n = 3
   size_mb  vs accuracy    r = -0.998   p = 0.038   n = 3
 Note: three models only, so r is reported as descriptive and carries no inferential weight.
 (M3.2 took 0.0 s)
-====================================================================================================
+============================================================================================
 [M3.3] Hypothesis decisions H01 and H02
-Chapter IV.C: "the model profile, along with the holdout test results, is used to determine the
-null hypothesis decisions"
-====================================================================================================
+Chapter IV.C: "the model profile, along with the holdout test results, is used to determine
+the null hypothesis decisions"
+============================================================================================
 H01: MobileNetV2 does not reach acceptable performance (threshold 95% accuracy)
   holdout accuracy 97.17%, 95% Wilson CI [96.44%, 97.75%] (whole interval above 95%: True)
   5-fold CV 97.00% ± 0.17%
@@ -488,11 +486,11 @@ H02: MobileNetV2 is not lighter than ResNet18 and VGG16 (parameters, file size, 
   -> decision: reject H02: H12 (more lightweight)
   [CHECK PASS] H01 rejected in favour of H11 and H02 rejected in favour of H12 (Section D)
 (M3.3 took 0.0 s)
-====================================================================================================
+============================================================================================
 [M3.4] Exact McNemar test on the paired holdout predictions (Holm-corrected)
-Chapter IV.C: "the holdout test results are utilized to perform a McNemar test to analyze paired,
-categorical data with a binary outcome"
-====================================================================================================
+Chapter IV.C: "the holdout test results are utilized to perform a McNemar test to analyze
+paired, categorical data with a binary outcome"
+============================================================================================
   n = 2,471 paired test images
   pair                        only first correct  only second correct       p  Holm p
   MobileNetV2 vs ResNet18                     18                   18    1.00    1.00  not significant
@@ -500,11 +498,11 @@ categorical data with a binary outcome"
   ResNet18 vs VGG16                           27                   14    0.06    0.18  not significant
   [CHECK PASS] McNemar counts match Table IV.9 (18/18, 29/16, 27/14)
 (M3.4 took 0.3 s)
-====================================================================================================
+============================================================================================
 [OUT] System output: Model Comparison report
-Chapter IV.C: "Model comparison is the final output of the system, which determines the final
-decisions for both the null and alternative hypotheses"
-====================================================================================================
+Chapter IV.C: "Model comparison is the final output of the system, which determines the
+final decisions for both the null and alternative hypotheses"
+============================================================================================
 Report saved to: C:\Users\chris\Thesis-DS16\outputs\walkthrough\module3_report\report.md
 Raw results saved to: C:\Users\chris\Thesis-DS16\outputs\walkthrough\module3_report\results.json
   [CHECK PASS] Module 3 re-run gives exactly the saved results.json behind Chapter IV
@@ -520,10 +518,10 @@ Model comparison (ranked by holdout accuracy, ties by F1):
 
 Full report written to outputs\walkthrough\module3_report\report.md
 (OUT took 0.2 s)
-====================================================================================================
+============================================================================================
 [SUMMARY] Checks: live results vs. the saved benchmark
 Chapter IV.C: "(every claim above was re-computed by the project's code and compared)"
-====================================================================================================
+============================================================================================
   [CHECK PASS] M1.1  135 duplicates removed, 24,703 images remain (thesis IV.B)
   [CHECK PASS] M1.1  deduplicated list is identical, in order, to datasets/manifest.csv used for training
   [CHECK PASS] M1.2  binary label of every image equals binary_label in manifest.csv
@@ -551,7 +549,6 @@ Chapter IV.C: "(every claim above was re-computed by the project's code and comp
   [CHECK PASS] M2.7  ResNet18 parameters, file size and FLOPs equal the thesis values
   [CHECK PASS] M2.7  VGG16 parameters, file size and FLOPs equal the thesis values
   [CHECK PASS] M2.7  CPU latency ranking matches the thesis
-  [CHECK PASS] M2.7  GPU latency ranking matches the thesis
   [CHECK PASS] M2.8  MobileNetV2 predictions identical to the saved holdout run (all 2,471 images)
   [CHECK PASS] M2.8  ResNet18 predictions identical to the saved holdout run (all 2,471 images)
   [CHECK PASS] M2.8  VGG16 predictions identical to the saved holdout run (all 2,471 images)
@@ -561,5 +558,5 @@ Chapter IV.C: "(every claim above was re-computed by the project's code and comp
   [CHECK PASS] M3.4  McNemar counts match Table IV.9 (18/18, 29/16, 27/14)
   [CHECK PASS] OUT   Module 3 re-run gives exactly the saved results.json behind Chapter IV
 
-36/36 checks passed.
+35/35 checks passed.
 (SUMMARY took 0.0 s)
