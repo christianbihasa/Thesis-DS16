@@ -30,6 +30,7 @@ import io
 import json
 import os
 import random
+import re
 import shutil
 import sys
 import tempfile
@@ -75,31 +76,51 @@ class _Tee(io.TextIOBase):
             stream.flush()
 
 
-class Recorder:
-    CONSOLE_WIDTH = 116
-    LINES_PER_IMAGE = 58
+CONSOLE_THEMES = {
+    # light prints cleanly on paper; dark looks like a terminal on screen
+    "light": dict(bg="#f6f8fa", edge="#d0d7de", text="#24292f", dim="#6e7781", header="#0550ae", ok="#1a7f37",
+                  bad="#cf222e", note="#9a6700", quote="#8250df"),
+    "dark": dict(bg="#1e1e1e", edge="#1e1e1e", text="#d4d4d4", dim="#8a8a8a", header="#4fc1ff", ok="#23d18b",
+                 bad="#f14c4c", note="#e5e510", quote="#c586c0"),
+}
 
-    def __init__(self, out_dir):
+
+class Recorder:
+    """Every image is drawn at its final printed size: PAPER_WIDTH inches wide (the page's text width), 300 dpi,
+    so it can be inserted into the paper at 100% without resizing and every console shares one font size."""
+
+    DPI = 300
+    CONSOLE_PT = 7.2          # console font size on paper
+    CONSOLE_MAX_LINES = 46    # about 6.3 in of console per image, leaving room for the caption
+    BANNER = 92
+
+    def __init__(self, out_dir, paper_width, theme):
         self.out_dir = out_dir
+        self.paper_width = paper_width
+        self.theme = CONSOLE_THEMES[theme]
         self.n = 0
         self.code = None
+        self.title = None
         self.transcript = []
         self.checks = []
         self.files = []
+        self.captions = []    # (file, width_in, height_in, caption)
+        # monospaced glyphs are 0.602 em wide; 0.3 in of padding in total
+        self.console_chars = int((paper_width - 0.3) / (0.602 * self.CONSOLE_PT / 72))
         os.makedirs(out_dir, exist_ok=True)
 
     @contextlib.contextmanager
     def step(self, code, title, thesis):
         self.n += 1
-        self.code = code
+        self.code, self.title = code, title
         buf = io.StringIO()
         old_stdout = sys.stdout
         sys.stdout = _Tee(old_stdout, buf)
-        print("=" * 100)
+        print("=" * self.BANNER)
         print(f"[{code}] {title}")
-        for line in textwrap.wrap(f'Chapter IV.C: "{thesis}"', 98):
+        for line in textwrap.wrap(f'Chapter IV.C: "{thesis}"', self.BANNER):
             print(line)
-        print("=" * 100)
+        print("=" * self.BANNER)
         started = time.time()
         try:
             yield
@@ -114,63 +135,62 @@ class Recorder:
         return f"{self.n:02d}_{self.code.replace('.', '-')}"
 
     def _console_png(self, text):
+        from matplotlib.patches import Rectangle
+
+        t = self.theme
         lines = []
         for raw in text.splitlines():
-            lines.extend(textwrap.wrap(raw, self.CONSOLE_WIDTH, subsequent_indent="    ",
+            lines.extend(textwrap.wrap(raw, self.console_chars, subsequent_indent="    ",
                                        replace_whitespace=False, drop_whitespace=False) or [""])
-        chunks = [lines[i:i + self.LINES_PER_IMAGE] for i in range(0, len(lines), self.LINES_PER_IMAGE)]
+        size = self.CONSOLE_MAX_LINES
+        chunks = [lines[i:i + size] for i in range(0, len(lines), size)]
+        line_h = self.CONSOLE_PT * 1.32 / 72
         for part, chunk in enumerate(chunks, 1):
             suffix = f"_part{part}" if len(chunks) > 1 else ""
             path = os.path.join(self.out_dir, f"{self._slug()}_console{suffix}.png")
-            width = max(80, max(len(line) for line in chunk)) * 0.074 + 0.6
-            height = len(chunk) * 0.165 + 0.5
-            fig = plt.figure(figsize=(width, height), facecolor="#1e1e1e")
-            header = "trace_pipeline.py" + (f"  (part {part}/{len(chunks)})" if len(chunks) > 1 else "")
-            fig.text(0.3 / width, 1 - 0.18 / height, header, color="#8a8a8a", family="DejaVu Sans Mono",
-                     fontsize=8, va="top")
+            width, height = self.paper_width, 0.36 + (len(chunk) + 1) * line_h
+            fig = plt.figure(figsize=(width, height), facecolor=t["bg"])
+            fig.add_artist(Rectangle((0, 0), 1, 1, transform=fig.transFigure, fill=False, ec=t["edge"], lw=1.2))
+            header = f"python -m src.walkthrough.trace_pipeline   step {self.code}" + (
+                f"   (part {part} of {len(chunks)})" if len(chunks) > 1 else "")
+            fig.text(0.15 / width, 1 - 0.14 / height, header, color=t["dim"], family="DejaVu Sans Mono",
+                     fontsize=self.CONSOLE_PT - 0.6, va="top")
+            in_quote = False   # the wrapped Chapter IV.C quote keeps its colour until the closing banner
             for i, line in enumerate(chunk):
-                fig.text(0.3 / width, 1 - (0.42 + i * 0.165) / height, line, color=self._color(line),
-                         family="DejaVu Sans Mono", fontsize=8.6, va="top")
-            fig.savefig(path, dpi=170, facecolor=fig.get_facecolor())
+                in_quote = (in_quote or line.startswith("Chapter IV.C")) and not line.startswith("====")
+                color = t["quote"] if in_quote else self._color(line)
+                fig.text(0.15 / width, 1 - (0.18 + (i + 1) * line_h) / height, line, color=color,
+                         family="DejaVu Sans Mono", fontsize=self.CONSOLE_PT, va="top")
+            fig.savefig(path, dpi=self.DPI, facecolor=fig.get_facecolor())
             plt.close(fig)
             self.files.append(path)
+            caption = f"Console output of step {self.code}, {self.title}" + (
+                f" (part {part} of {len(chunks)})" if len(chunks) > 1 else "")
+            self.captions.append((os.path.basename(path), width, height, caption))
 
-    @staticmethod
-    def _color(line):
-        s = line.strip()
+    def _color(self, line):
+        t, s = self.theme, line.strip()
         if s.startswith("====") or s.startswith("[M") or s.startswith("[OUT") or s.startswith("[SUMMARY"):
-            return "#4fc1ff"
+            return t["header"]
         if "[CHECK FAIL]" in s or "[FAIL]" in s or "GATE FAILURE" in s:
-            return "#f14c4c"
+            return t["bad"]
         if "[CHECK PASS]" in s or "[PASS]" in s:
-            return "#23d18b"
+            return t["ok"]
         if "[NOTE]" in s or s.startswith("Note"):
-            return "#e5e510"
+            return t["note"]
         if s.startswith("Chapter IV.C"):
-            return "#c586c0"
-        return "#d4d4d4"
+            return t["quote"]
+        return t["text"]
 
-    def figure(self, fig, name, layout=True):
-        if layout:  # keeps the suptitle clear of the panel titles
-            fig.tight_layout(rect=(0, 0, 1, 0.93))
+    def figure(self, fig, name, caption):
+        """Saves a figure at exactly the size it was drawn (no cropping), so it prints at that size."""
         path = os.path.join(self.out_dir, f"{self._slug()}_fig_{name}.png")
-        fig.savefig(path, dpi=170, bbox_inches="tight", facecolor="white")
+        width, height = fig.get_size_inches()
+        fig.savefig(path, dpi=self.DPI, facecolor="white")
         plt.close(fig)
         self.files.append(path)
-        print(f"  figure saved: {os.path.relpath(path, REPO_ROOT)}")
-        return path
-
-    def adopt(self, src, name, made_by=None):
-        """Copies a figure under this walkthrough's numbering: one the benchmark saved (made_by=None) or one
-        the project's own plotting function (`made_by`) has just drawn from a live result."""
-        kind = "fig" if made_by else "saved"
-        path = os.path.join(self.out_dir, f"{self._slug()}_{kind}_{name}.png")
-        shutil.copyfile(src, path)
-        self.files.append(path)
-        if made_by:
-            print(f"  figure saved ({made_by}): {os.path.relpath(path, REPO_ROOT)}")
-        else:
-            print(f"  saved benchmark figure copied: {os.path.relpath(src, REPO_ROOT)}")
+        self.captions.append((os.path.basename(path), width, height, caption))
+        print(f"  figure saved: {os.path.relpath(path, REPO_ROOT)} ({width:.1f} x {height:.1f} in)")
         return path
 
     def check(self, description, ok, detail=""):
@@ -182,6 +202,42 @@ class Recorder:
         with open(path, "w", encoding="utf-8") as f:
             f.write("".join(self.transcript))
         return path
+
+    def write_captions(self):
+        path = os.path.join(self.out_dir, "captions.md")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("# Chapter IV.C walkthrough: images and suggested captions\n\n")
+            f.write(f"Figures and console screenshots are {self.paper_width:g} in wide at {self.DPI} dpi: insert "
+                    "them at 100% (Google Docs fits them to the text width automatically).\n\n")
+            f.write("| File | Size (in) | Suggested caption |\n| --- | --- | --- |\n")
+            for name, w, h, caption in self.captions:
+                f.write(f"| `{name}` | {w:.1f} x {h:.1f} | {caption} |\n")
+        return path
+
+
+PAPER_WIDTH = 6.5   # set from --paper-width in main()
+PAPER_RC = {
+    "font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8, "xtick.labelsize": 7, "ytick.labelsize": 7,
+    "legend.fontsize": 7, "axes.titlepad": 3,
+}
+
+
+def page_fig(height, rows=1, cols=1, **kwargs):
+    """A figure exactly PAPER_WIDTH wide (the page's text width) with a constrained layout."""
+    return plt.subplots(rows, cols, figsize=(PAPER_WIDTH, height), layout="constrained", squeeze=False, **kwargs)
+
+
+def image_ax(ax, img, title=None, below=None, **imshow_kwargs):
+    """Shows an image with no axis lines; `below` is a caption under it (kept clear by the layout)."""
+    ax.imshow(img, **imshow_kwargs)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    if title:
+        ax.set_title(title)
+    if below:
+        ax.set_xlabel(below, fontsize=7)
 
 
 def read_json(path):
@@ -201,8 +257,17 @@ def short_path(rel_path, keep=3):
     return ("…/" if len(parts) > keep else "") + "/".join(parts[-keep:])
 
 
-def sample_title(s):
-    return f"#{s['id']} {s['crop']}"
+TRIO_IDS = (2, 4, 5)   # one image per crop for the pre-processing figures: rice and corn diseased, coconut healthy
+
+
+def trio(ctx):
+    return [s for s in ctx["samples"] if s["id"] in TRIO_IDS]
+
+
+def display_tensor(t):
+    """A normalized tensor rescaled per channel to 0-1, only so it can be shown as a picture."""
+    low, high = t.amin(dim=(1, 2), keepdim=True), t.amax(dim=(1, 2), keepdim=True)
+    return ((t - low) / (high - low)).permute(1, 2, 0).numpy()
 
 
 # ---------------------------------------------------------------------------
@@ -239,14 +304,16 @@ def m1_input(rec, ctx):
             print(f"  {s['id']:<2} {s['crop']:<8} {s['folder_label'][:33]:<34} "
                   f"{s['raw_size'][0]}x{s['raw_size'][1]:<6} {s['raw_mode']:<5} {short_path(s['rel'], 2)}")
 
-        fig, axes = plt.subplots(1, len(ctx["samples"]), figsize=(3.0 * len(ctx["samples"]), 3.6))
-        for ax, s in zip(axes, ctx["samples"]):
-            ax.imshow(s["raw"])
-            ax.set_title(f"{sample_title(s)}\nfolder: {s['folder_label'][:24]}\n"
-                         f"{s['raw_size'][0]}x{s['raw_size'][1]} px", fontsize=9)
-            ax.axis("off")
-        fig.suptitle("M1 input: raw RGB images as downloaded (original size, before any processing)", fontsize=11)
-        rec.figure(fig, "raw_input_samples")
+        fig, axes = page_fig(5.0, 2, 3)
+        for s in ctx["samples"]:
+            ax = axes[s["row"]][s["col"]]
+            image_ax(ax, s["raw"], title=f"#{s['id']} {s['crop']}",
+                     below=f"folder \"{s['folder_label'][:28]}\"\n{s['raw_size'][0]} x {s['raw_size'][1]} px")
+        for row, label in enumerate(("healthy", "diseased")):
+            axes[row][0].set_ylabel(label, fontsize=8.5, labelpad=6)
+        rec.figure(fig, "raw_input_samples",
+                   "Sample test input: raw RGB leaf images of O. sativa (rice), Z. mays (corn) and C. nucifera "
+                   "(coconut), one healthy and one diseased per crop, taken from the test split")
 
 
 def m1_dedup(rec, ctx):
@@ -316,18 +383,18 @@ def m1_dedup(rec, ctx):
 
         if examples:
             from src.module1_preprocessing.transforms import load_rgb
-            fig, axes = plt.subplots(len(examples), 2, figsize=(7.2, 3.4 * len(examples)), squeeze=False)
-            for row, g in enumerate(examples):
+            fig, axes = page_fig(5.0, 2, len(examples))
+            for col, g in enumerate(examples):
                 digest = hashes[g[0]["abs_path"]]
-                for col, (member, verdict) in enumerate(((g[0], "KEPT"), (g[1], "REMOVED (duplicate)"))):
-                    ax = axes[row][col]
-                    ax.imshow(load_rgb(member["abs_path"]))
-                    ax.set_title(f"{verdict}\n{short_path(member['file_path'], 2)[:48]}\nSHA-256 {digest[:20]}…",
-                                 fontsize=8, color=("#2e7d32" if col == 0 else "#c62828"))
-                    ax.axis("off")
-            fig.suptitle("M1.1 deduplication: byte-identical files share a SHA-256 hash; one copy is kept",
-                         fontsize=10)
-            rec.figure(fig, "duplicate_examples")
+                for row, (member, verdict) in enumerate(((g[0], "KEPT"), (g[1], "REMOVED"))):
+                    name = member["file_path"].split("/")[-1]
+                    image_ax(axes[row][col], load_rgb(member["abs_path"]),
+                             title=f"{g[0]['crop']}: {verdict}" if row == 0 else verdict,
+                             below=f"{name[:30]}\nSHA-256 {digest[:16]}…")
+                    axes[row][col].title.set_color("#2e7d32" if row == 0 else "#c62828")
+            rec.figure(fig, "duplicate_examples",
+                       "Module 1 deduplication: in each column the two files are byte-identical (same SHA-256 "
+                       "hash), so only the first copy is kept; 135 duplicates were removed, leaving 24,703 images")
 
 
 def m1_labeling(rec, ctx):
@@ -362,22 +429,27 @@ def m1_labeling(rec, ctx):
         rec.check("sample labels equal the dataset targets the models were trained/evaluated on",
                   all(s["binary"] == ctx["dataset"].targets[s["idx"]] for s in ctx["samples"]))
 
-        fig, axes = plt.subplots(1, 3, figsize=(17, 6.5))
-        for ax, crop in zip(axes, CROP_ORDER):
-            rows = sorted(((st, b, n) for (c, st, b), n in counts.items() if c == crop), key=lambda r: (r[1], r[2]))
-            ax.barh([r[0][:30] for r in rows], [r[2] for r in rows], color=[CLASS_COLORS[r[1]] for r in rows])
+        per_crop = {crop: sorted(((st, b, n) for (c, st, b), n in counts.items() if c == crop),
+                                 key=lambda r: (r[1], r[2])) for crop in CROP_ORDER}
+        sizes = [len(per_crop[c]) for c in CROP_ORDER]
+        fig, axes = page_fig(0.15 * sum(sizes) + 1.5, 3, 1, gridspec_kw={"height_ratios": sizes}, sharex=True)
+        for ax, crop in zip(axes[:, 0], CROP_ORDER):
+            rows = per_crop[crop]
+            ax.barh([re.sub(r"_+", " ", r[0])[:40] for r in rows], [r[2] for r in rows],
+                    color=[CLASS_COLORS[r[1]] for r in rows], height=0.72)
             for i, (st, b, n) in enumerate(rows):
-                ax.text(n, i, f" {n:,}", va="center", fontsize=7)
-            ax.set_title(crop, fontsize=11)
-            ax.set_xlabel("images")
-            ax.tick_params(axis="y", labelsize=7)
-            ax.margins(x=0.18)
+                ax.text(n, i, f" {n:,}", va="center", fontsize=6.5)
+            healthy = sum(n for _, b, n in rows if b == 0)
+            ax.set_title(f"{crop}: {len(rows)} source labels -> {healthy:,} healthy / "
+                         f"{sum(n for *_, n in rows) - healthy:,} diseased", loc="left")
+            ax.tick_params(axis="y", labelsize=6.5)
+            ax.set_xlim(0, 3500)
+        axes[-1][0].set_xlabel("images")
         handles = [plt.Rectangle((0, 0), 1, 1, color=CLASS_COLORS[b]) for b in (0, 1)]
-        fig.legend(handles, ["-> healthy (0)", "-> diseased (1)"], loc="lower center", ncol=2)
-        fig.suptitle("M1.2 binary labeling: each original dataset label and the binary class it is mapped to",
-                     fontsize=11)
-        fig.tight_layout(rect=(0, 0.05, 1, 0.95))
-        rec.figure(fig, "label_mapping", layout=False)
+        axes[2][0].legend(handles, ["mapped to healthy (0)", "mapped to diseased (1)"], loc="lower right")
+        rec.figure(fig, "label_mapping",
+                   "Module 1 binary labeling: every source label (disease, pest or severity) and the binary "
+                   "class it is mapped to, with the number of images")
 
 
 def m1_resize(rec, ctx):
@@ -394,17 +466,13 @@ def m1_resize(rec, ctx):
         rec.check("every sample is 224x224 after resizing",
                   all(s["resized"].size == IMAGE_SIZE[::-1] for s in ctx["samples"]))
 
-        n = len(ctx["samples"])
-        fig, axes = plt.subplots(2, n, figsize=(3.0 * n, 6.4))
-        for col, s in enumerate(ctx["samples"]):
-            axes[0][col].imshow(s["raw"])
-            axes[0][col].set_title(f"{sample_title(s)}\nraw {s['raw_size'][0]}x{s['raw_size'][1]}", fontsize=9)
-            axes[1][col].imshow(s["resized"])
-            axes[1][col].set_title("resized 224x224", fontsize=9)
-            for r in (0, 1):
-                axes[r][col].axis("off")
-        fig.suptitle("M1.3 resize: original image (top) and 224x224 model input size (bottom)", fontsize=11)
-        rec.figure(fig, "resize")
+        fig, axes = page_fig(4.7, 2, 3)
+        for col, s in enumerate(trio(ctx)):
+            image_ax(axes[0][col], s["raw"], title=f"#{s['id']} {s['crop']}, {s['label_name']}",
+                     below=f"original {s['raw_size'][0]} x {s['raw_size'][1]} px")
+            image_ax(axes[1][col], s["resized"], below="resized to 224 x 224 px")
+        rec.figure(fig, "resize",
+                   "Module 1 resizing: original images (top) resized to the 224 x 224 pixel input size (bottom)")
 
 
 def m1_blur(rec, ctx):
@@ -431,23 +499,17 @@ def m1_blur(rec, ctx):
         rec.check("resize + blur here equals base_pipeline() (the Module 1 pipeline object)", same_pipeline)
         rec.check("result is pixel-identical to the image the models actually received (dataset row)", same_cache)
 
-        n = len(ctx["samples"])
-        fig, axes = plt.subplots(3, n, figsize=(3.0 * n, 9.4))
+        fig, axes = page_fig(4.3, 2, 3, gridspec_kw={"height_ratios": [1, 0.55]})
         box = (80, 80, 144, 144)
-        for col, s in enumerate(ctx["samples"]):
-            axes[0][col].imshow(s["resized"])
-            axes[0][col].set_title(f"{sample_title(s)}\nbefore blur", fontsize=9)
-            axes[1][col].imshow(s["blurred"])
-            axes[1][col].set_title(f"after blur (r={BLUR_RADIUS})", fontsize=9)
+        for col, s in enumerate(trio(ctx)):
+            image_ax(axes[0][col], s["blurred"], title=f"#{s['id']} {s['crop']}, {s['label_name']}",
+                     below=f"224 x 224 after blur (r = {BLUR_RADIUS})")
             gap = np.full((64, 3, 3), 255, dtype=np.uint8)
             zoom = np.hstack([np.asarray(s["resized"].crop(box)), gap, np.asarray(s["blurred"].crop(box))])
-            axes[2][col].imshow(zoom, interpolation="nearest")
-            axes[2][col].set_title("centre 64x64 zoom:\nbefore | after", fontsize=9)
-            for r in range(3):
-                axes[r][col].axis("off")
-        fig.suptitle("M1.4 Gaussian blur: 224x224 image before and after (bottom row enlarged to show the "
-                     "smoothing)", fontsize=11)
-        rec.figure(fig, "gaussian_blur")
+            image_ax(axes[1][col], zoom, interpolation="nearest", below="centre 64 x 64, enlarged:\nbefore | after")
+        rec.figure(fig, "gaussian_blur",
+                   f"Module 1 Gaussian blur (r = {BLUR_RADIUS}): blurred 224 x 224 images (top) and an enlarged "
+                   "64 x 64 detail before and after blurring (bottom)")
 
 
 def m1_normalize(rec, ctx):
@@ -473,28 +535,39 @@ def m1_normalize(rec, ctx):
         print()
         rec.check("normalized tensor is identical to what the dataset hands to the models", same)
 
-        n = len(ctx["samples"])
-        fig = plt.figure(figsize=(3.0 * n, 7.2))
-        grid = fig.add_gridspec(2, n, height_ratios=[1, 0.9])
-        for col, s in enumerate(ctx["samples"]):
-            ax = fig.add_subplot(grid[0, col])
-            t = s["tensor"]
-            shown = ((t - t.amin(dim=(1, 2), keepdim=True)) /
-                     (t.amax(dim=(1, 2), keepdim=True) - t.amin(dim=(1, 2), keepdim=True))).permute(1, 2, 0)
-            ax.imshow(shown.numpy())
-            ax.set_title(f"{sample_title(s)}\nnormalized tensor\n(rescaled for display)", fontsize=9)
-            ax.axis("off")
-        s = ctx["samples"][3]  # field photo: no plain background, so the histogram shows the leaf colours
-        for k, (key, label) in enumerate((("t01", "before: pixel values / 255 (0 to 1)"),
+        fig = plt.figure(figsize=(PAPER_WIDTH, 4.6), layout="constrained")
+        grid = fig.add_gridspec(2, 6, height_ratios=[1, 0.85])
+        for col, s in enumerate(trio(ctx)):
+            image_ax(fig.add_subplot(grid[0, 2 * col:2 * col + 2]), display_tensor(s["tensor"]),
+                     title=f"#{s['id']} {s['crop']}, {s['label_name']}",
+                     below="normalized tensor (rescaled for display)")
+        s = next(x for x in trio(ctx) if x["id"] == 4)  # field photo: no plain background in the histogram
+        for k, (key, label) in enumerate((("t01", "before: pixel value / 255"),
                                           ("tensor", "after ImageNet normalization"))):
-            ax = fig.add_subplot(grid[1, k * (n // 2):(k + 1) * (n // 2)])
+            ax = fig.add_subplot(grid[1, 3 * k:3 * k + 3])
             for c, color in enumerate(("#d62728", "#2ca02c", "#1f77b4")):
-                ax.hist(s[key][c].flatten().numpy(), bins=60, color=color, alpha=0.5, label="RGB"[c])
-            ax.set_title(f"sample #{s['id']}, {label}", fontsize=9)
+                ax.hist(s[key][c].flatten().numpy(), bins=50, color=color, alpha=0.5, label="RGB"[c])
+            ax.set_title(f"#{s['id']} colour channels, {label}")
             ax.set_xlabel("channel value")
-            ax.legend(fontsize=8)
-        fig.suptitle("M1.5 ImageNet normalization: (value - mean) / std per colour channel", fontsize=11)
-        rec.figure(fig, "normalization")
+            ax.set_yticks([])
+            ax.legend(loc="upper right")
+        rec.figure(fig, "normalization",
+                   "Module 1 ImageNet normalization: normalized tensors (top, rescaled for display) and the "
+                   "colour-channel values of sample #4 before and after, (value - mean) / std per channel")
+
+        # One figure for the whole pre-processing paragraph of IV.C: each column is one step.
+        steps = (("original", lambda s: s["raw"]), ("resized 224 x 224", lambda s: s["resized"]),
+                 ("Gaussian blur (r = 1.5)", lambda s: s["blurred"]),
+                 ("ImageNet normalized*", lambda s: display_tensor(s["tensor"])))
+        fig, axes = page_fig(5.3, 3, 4)
+        for row, s in enumerate(trio(ctx)):
+            for col, (name, get) in enumerate(steps):
+                image_ax(axes[row][col], get(s), title=name if row == 0 else None)
+            axes[row][0].set_ylabel(f"#{s['id']} {s['crop']}\n({s['label_name']})", fontsize=8, labelpad=4)
+        fig.supxlabel("* normalized tensor, rescaled to 0-255 for display", fontsize=6.5)
+        rec.figure(fig, "preprocessing_chain",
+                   "Module 1 pre-processing of three sample images: original, resized to 224 x 224 pixels, "
+                   "Gaussian blur (r = 1.5) and ImageNet normalization")
 
 
 def m1_split(rec, ctx):
@@ -554,32 +627,45 @@ def m1_split(rec, ctx):
             where = "test" if s["idx"] in set(test) else ("validation" if s["idx"] in set(val) else "train")
             print(f"  #{s['id']} {s['crop']:<8} 80/10/10: {where:<10}  5-fold: held out in fold {held_out_fold[s['idx']]}")
 
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 4.6))
+        fig, axes = page_fig(5.2, 2, 1)
+        ax1, ax2 = axes[0][0], axes[1][0]
         x = np.arange(len(CROP_ORDER))
         bottom = np.zeros(len(CROP_ORDER))
+        beside = defaultdict(list)    # segments too thin for a label inside: listed next to the bar instead
         for name, color in (("train", "#4c72b0"), ("val", "#dd8452"), ("test", "#55a868")):
             vals = np.array([sum(table[(c, name)]) for c in CROP_ORDER])
-            ax1.bar(x, vals, bottom=bottom, color=color, label={"val": "validation"}.get(name, name))
+            label = {"val": "validation"}.get(name, name)
+            ax1.bar(x, vals, bottom=bottom, color=color, label=label, width=0.6)
             for xi, v, b in zip(x, vals, bottom):
-                ax1.text(xi, b + v / 2, f"{v:,}", ha="center", va="center", fontsize=8, color="white")
+                if v >= 900:
+                    ax1.text(xi, b + v / 2, f"{v:,}", ha="center", va="center", fontsize=7, color="white")
+                else:
+                    beside[xi].append((b + v, f"{label} {v:,}"))
             bottom += vals
+        for xi, items in beside.items():
+            top = max(t for t, _ in items)
+            ax1.text(xi + 0.33, top, "\n".join(text for _, text in reversed(items)), ha="left", va="top",
+                     fontsize=7)
         ax1.set_xticks(x, CROP_ORDER)
         ax1.set_ylabel("images")
-        ax1.set_title("80/10/10 split per crop (seed 42)", fontsize=10)
-        ax1.legend()
+        ax1.set_title(f"80/10/10 split per crop (seed 42): {len(train):,} train / {len(val):,} validation / "
+                      f"{len(test):,} test")
+        ax1.legend(loc="upper left", ncol=3)
+        ax1.set_ylim(0, 13500)
         ks = [r[0] for r in fold_rows]
-        ax2.bar(ks, [r[1] for r in fold_rows], color=CLASS_COLORS[0], label="healthy")
+        ax2.bar(ks, [r[1] for r in fold_rows], color=CLASS_COLORS[0], label="healthy", width=0.6)
         ax2.bar(ks, [r[2] for r in fold_rows], bottom=[r[1] for r in fold_rows], color=CLASS_COLORS[1],
-                label="diseased")
+                label="diseased", width=0.6)
         for k, h, d in fold_rows:
-            ax2.text(k, h + d + 40, f"{h + d:,}\n({h}/{d})", ha="center", fontsize=8)
-        ax2.set_ylim(0, max(h + d for _, h, d in fold_rows) * 1.18)
-        ax2.set_xlabel("fold")
+            ax2.text(k, h + d + 60, f"{h + d:,} ({h:,} / {d:,})", ha="center", fontsize=7)
+        ax2.set_ylim(0, max(h + d for _, h, d in fold_rows) * 1.25)
+        ax2.set_xticks(ks, [f"fold {k}" for k in ks])
         ax2.set_ylabel("held-out images")
-        ax2.set_title("Stratified 5-fold split: held-out part of each fold (healthy/diseased)", fontsize=10)
-        ax2.legend(loc="lower right")
-        fig.suptitle("M1.6 data partitions (end of Module 1)", fontsize=11)
-        rec.figure(fig, "splits")
+        ax2.set_title("Stratified 5-fold split: held-out images per fold (healthy / diseased)")
+        ax2.legend(loc="upper right", ncol=2)
+        rec.figure(fig, "splits",
+                   "End of Module 1: the 80/10/10 split per crop (top) and the held-out part of each fold of the "
+                   "stratified 5-fold split (bottom)")
 
 
 # ---------------------------------------------------------------------------
@@ -606,22 +692,19 @@ def m2_augmentation(rec, ctx):
         rec.check("plain transform is deterministic (same input -> same tensor)",
                   torch.equal(eval_transform(base), eval_transform(base)))
         torch.manual_seed(0)
-        augmented = [train_augment_transform(base) for _ in range(8)]
-        print(f"\nSample #{s['id']} ({s['crop']}) drawn 8 times through the augmentation: "
+        augmented = [train_augment_transform(base) for _ in range(9)]
+        print(f"\nSample #{s['id']} ({s['crop']}) drawn 9 times through the augmentation: "
               f"each epoch the model sees a different random variant.")
 
-        fig, axes = plt.subplots(3, 3, figsize=(8.4, 8.8))
+        fig, axes = page_fig(3.0, 2, 5)
         axes = axes.flatten()
-        axes[0].imshow(denormalize(eval_transform(base)))
-        axes[0].set_title("input (no augmentation)", fontsize=9, color="#4c72b0")
+        image_ax(axes[0], denormalize(eval_transform(base)), title="input")
+        axes[0].title.set_color("#0550ae")
         for k, t in enumerate(augmented, 1):
-            axes[k].imshow(denormalize(t))
-            axes[k].set_title(f"random augmentation {k}", fontsize=9)
-        for ax in axes:
-            ax.axis("off")
-        fig.suptitle(f"M2.1 training-only augmentation of sample #{s['id']} ({s['crop']}):\n"
-                     "flips, rotation up to ±15°, brightness/contrast/saturation jitter", fontsize=10)
-        rec.figure(fig, "augmentation")
+            image_ax(axes[k], denormalize(t), title=f"augmentation {k}")
+        rec.figure(fig, "augmentation",
+                   f"Module 2 training-only augmentation of sample #{s['id']} ({s['crop']}): the input and nine "
+                   "random variants (flips, rotation up to ±15°, brightness, contrast and saturation jitter)")
 
 
 def m2_training_live(rec, ctx, args):
@@ -629,8 +712,7 @@ def m2_training_live(rec, ctx, args):
     from src.module1_preprocessing import preprocessing as pre
     from src.module2_training.run_utils import set_seed
     from src.module2_training.train_all import (
-        CONFIGS, EARLY_STOPPING_PATIENCE, MODEL_BUILDERS, TARGET_VAL_ACCURACY, build_training_components, recipe,
-        save_convergence_plot)
+        CONFIGS, EARLY_STOPPING_PATIENCE, MODEL_BUILDERS, TARGET_VAL_ACCURACY, build_training_components, recipe)
     from src.module2_training.trainer import ModelTrainer
 
     with rec.step("M2.2", "Fine-tuning loop (live, short demonstration run)",
@@ -669,12 +751,21 @@ def m2_training_live(rec, ctx, args):
             size = os.path.getsize(trainer.best_model_path) / 1024 ** 2
         print(f"Lowest-validation-loss checkpoint was written ({size:.2f} MB; discarded after this demo, the "
               f"thesis checkpoints are untouched).")
-        tmp_plot_dir = tempfile.mkdtemp()
-        try:
-            plot = save_convergence_plot(f"{PRETTY[args.mini_model]} (demonstration run)", history, tmp_plot_dir)
-            rec.adopt(plot, "demo_run_convergence", made_by="train_all.save_convergence_plot")
-        finally:
-            shutil.rmtree(tmp_plot_dir, ignore_errors=True)
+        epochs = range(1, len(history["train_loss"]) + 1)
+        fig, axes = page_fig(2.4, 1, 2)
+        for ax, key, label in ((axes[0][0], "loss", "Loss"), (axes[0][1], "acc", "Accuracy")):
+            ax.plot(epochs, history[f"train_{key}"], marker="o", label="training (augmented)")
+            ax.plot(epochs, history[f"val_{key}"], marker="s", label="validation")
+            ax.set_xticks(list(epochs))
+            ax.set_xlabel("epoch")
+            ax.set_title(f"{PRETTY[args.mini_model]}: {label.lower()} per epoch")
+            ax.grid(alpha=0.3)
+        axes[0][1].axhline(TARGET_VAL_ACCURACY, color="gray", ls="--", lw=0.8, label="95% target")
+        axes[0][1].legend(loc="lower right")
+        rec.figure(fig, "demo_run_curves",
+                   f"Module 2 fine-tuning loop, demonstration run ({PRETTY[args.mini_model]}, configuration C, "
+                   f"{len(train_sub)} training and {len(val_sub)} validation images, {args.mini_epochs} epochs): "
+                   "loss and accuracy after every epoch")
         del trainer, model, optimizer, scheduler
         if device.type == "cuda":
             torch.cuda.empty_cache()
@@ -709,9 +800,40 @@ def m2_training_saved(rec, ctx):
             print(f"  checkpoint kept: saved_models/{CHECKPOINT_TAG}/{name}_best.pth")
             rec.check(f"{PRETTY[name]} run used today's manifest.csv",
                       run["provenance"]["manifest_sha256"] == manifest_sha)
-        for name in MODELS:
-            rec.adopt(os.path.join(RUNS_DIR, CHECKPOINT_TAG, "train", f"{name}_convergence.png"),
-                      f"{name}_convergence_seed42")
+        # The benchmark's own plots are 16 in wide strips; the same saved histories, drawn to fit the page.
+        fig, axes = page_fig(6.2, 3, 3)
+        for row, name in enumerate(MODELS):
+            h = histories[name]
+            epochs = range(1, len(h["val_loss"]) + 1)
+            ax_loss, ax_acc, ax_lr = axes[row]
+            ax_loss.plot(epochs, h["train_loss"], label="training")
+            ax_loss.plot(epochs, h["val_loss"], label="validation")
+            ax_loss.axvline(h["best_epoch"], color="gray", ls=":", lw=0.9, label=f"kept (epoch {h['best_epoch']})")
+            ax_acc.plot(epochs, np.array(h["train_acc"]) * 100, label="training")
+            ax_acc.plot(epochs, np.array(h["val_acc"]) * 100, label="validation")
+            ax_acc.axhline(95, color="gray", ls="--", lw=0.8, label="95% target")
+            ax_lr.step(epochs, h["lr"], where="mid", color="#6f42c1")
+            ax_lr.set_yscale("log")
+            ax_loss.set_ylabel(PRETTY[name], fontsize=8.5, fontweight="bold")
+            for ax in axes[row]:
+                ax.grid(alpha=0.3)
+                ax.set_xlim(0.5, 25.5)
+            low = min(min(h["train_acc"]), min(h["val_acc"])) * 100
+            ax_acc.set_ylim(min(85, np.floor(low) - 1), 100.5)
+            if row == 0:
+                ax_loss.set_title("loss")
+                ax_acc.set_title("accuracy (%)")
+                ax_lr.set_title("learning rate")
+            if row == len(MODELS) - 1:
+                for ax in axes[row]:
+                    ax.set_xlabel("epoch")
+            ax_loss.legend(loc="upper center", fontsize=6)
+            if row == 0:
+                ax_acc.legend(loc="lower right", fontsize=6)
+        rec.figure(fig, "full_runs_seed42",
+                   "Module 2 full fine-tuning runs (seed 42, configuration C, from the saved training logs): "
+                   "loss, accuracy and learning rate per epoch; the dotted line marks the lowest-validation-loss "
+                   "epoch whose weights were kept")
 
 
 def m2_cv(rec, ctx):
@@ -733,16 +855,20 @@ def m2_cv(rec, ctx):
             rec.check(f"{PRETTY[name]} fold accuracies equal the Module 3 input",
                       np.allclose(acc, payload["arrays"]["cv_accuracy"][name]))
 
-        fig, ax = plt.subplots(figsize=(7.5, 4.2))
+        fig, axes = page_fig(2.6)
+        ax = axes[0][0]
         for name, marker in zip(MODELS, ("o", "s", "^")):
-            ax.plot(range(1, 6), np.array(results[name]) * 100, marker=marker, label=PRETTY[name])
-        ax.set_xticks(range(1, 6))
-        ax.set_xlabel("fold")
+            acc = np.array(results[name]) * 100
+            ax.plot(range(1, 6), acc, marker=marker,
+                    label=f"{PRETTY[name]} ({acc.mean():.2f} ± {acc.std(ddof=1):.2f}%)")
+        ax.set_xticks(range(1, 6), [f"fold {k}" for k in range(1, 6)])
         ax.set_ylabel("held-out accuracy (%)")
-        ax.set_title("M2.4 5-fold cross-validation: held-out accuracy per fold (configuration C)", fontsize=10)
-        ax.legend()
+        ax.legend(loc="lower left", ncol=3)
+        ax.set_ylim(96.2, 97.6)
         ax.grid(alpha=0.3)
-        rec.figure(fig, "cv_folds")
+        rec.figure(fig, "cv_folds",
+                   "Module 2 5-fold cross-validation: held-out accuracy of each model in each fold "
+                   "(model retrained per fold; mean ± SD in the legend)")
 
 
 def m2_gates_training(rec, ctx):
@@ -845,9 +971,11 @@ def m2_profile(rec, ctx):
             {n: payload["models"][n]["profile"]["cpu_latency_ms_mean"] for n in MODELS})
         rec.check("CPU latency ranking matches the thesis", live_cpu == thesis_cpu, " < ".join(live_cpu))
         if all(r[4] for r in rows.values()):
-            live_gpu, thesis_gpu = order({n: r[4] for n, r in rows.items()}), order(
-                {n: payload["models"][n]["profile"]["latency_ms_mean"] for n in MODELS})
-            rec.check("GPU latency ranking matches the thesis", live_gpu == thesis_gpu, " < ".join(live_gpu))
+            # Not a check: at batch size 1 GPU latency is dominated by per-layer overhead and moves with the
+            # laptop GPU's clock state, which is why the thesis value needed three repeats after an idle (S16).
+            live_gpu = order({n: r[4] for n, r in rows.items()})
+            print(f"  GPU ranking in this single pass: {' < '.join(live_gpu)} (the thesis value is the median of "
+                  "three repeats; not checked)")
 
 
 def m2_holdout(rec, ctx, args):
@@ -855,7 +983,7 @@ def m2_holdout(rec, ctx, args):
     from src.module1_preprocessing import preprocessing as pre
     from src.module2_training import gates
     from src.module2_training.evaluate import (
-        compute_metrics, load_saved_model, per_crop_breakdown, predict, save_confusion_matrix_plot, wilson_ci)
+        compute_metrics, load_saved_model, normalize_confusion_matrix, per_crop_breakdown, predict, wilson_ci)
 
     mode = args.holdout
     if mode == "auto":
@@ -869,48 +997,60 @@ def m2_holdout(rec, ctx, args):
         crops = np.array([pre.full_dataset.crops[i] for i in pre.test_indices])
         loader = pre.make_loader(pre.test_dataset, shuffle=False, num_workers=0)
         ctx["holdout"] = {}
-        cm_dir = tempfile.mkdtemp()
-        try:
-            for name in MODELS:
-                saved = read_json(os.path.join(FINAL_DIR, "holdout", f"{name}.json"))
-                if mode == "live":
-                    model, _ = load_saved_model(name, ctx["device"], CHECKPOINT_TAG)
-                    y_true, y_pred = predict(model, loader, ctx["device"])
-                    del model
-                    if ctx["device"].type == "cuda":
-                        torch.cuda.empty_cache()
-                else:
-                    y_true = np.array(saved["predictions"]["y_true"])
-                    y_pred = np.array(saved["predictions"]["y_pred"])
-                ctx["holdout"][name] = (y_true, y_pred)
-                m = compute_metrics(y_true, y_pred)
-                ci = wilson_ci(int((y_true == y_pred).sum()), len(y_true))
-                pc = m["per_class"]
-                print(f"{PRETTY[name]}")
-                print(f"  accuracy {m['accuracy']:.2%} [95% Wilson CI {ci['low']:.2%}, {ci['high']:.2%}] | "
-                      f"sensitivity {pc['recall'][1]:.2%} | specificity {pc['recall'][0]:.2%} | "
-                      f"precision {pc['precision'][1]:.2%} | F1 {pc['f1'][1]:.2%} | macro-F1 {m['f1']:.3f}")
-                (tn, fp), (fn, tp) = m["confusion_matrix"]
-                print(f"  confusion matrix: healthy->healthy {tn}, healthy->diseased {fp}, "
-                      f"diseased->healthy {fn}, diseased->diseased {tp}")
-                for crop, row in sorted(per_crop_breakdown(y_true, y_pred, crops).items(),
-                                        key=lambda kv: CROP_ORDER.index(kv[0])):
-                    print(f"  {crop:<8} n={row['n']:>5,}  accuracy {row['accuracy']:.2%}  (healthy recall "
-                          f"{row['healthy_recall']:.2%} of {row['n_healthy']}, diseased recall "
-                          f"{row['diseased_recall']:.2%})")
-                gates.print_gates(PRETTY[name], gates.holdout_gates(
-                    y_true.tolist(), y_pred.tolist(), pre.test_fingerprint, pre.EXPECTED_TEST_FINGERPRINT))
-                if mode == "live":
-                    rec.check(f"{PRETTY[name]} predictions identical to the saved holdout run (all 2,471 images)",
-                              y_pred.tolist() == saved["predictions"]["y_pred"],
-                              f"{int((y_pred != np.array(saved['predictions']['y_pred'])).sum())} differ")
-                save_confusion_matrix_plot(m["confusion_matrix"], pre.full_dataset.classes, name, cm_dir)
-                print()
-            for name in MODELS:
-                rec.adopt(os.path.join(cm_dir, f"{name}_confusion_matrix.png"), f"{name}_confusion_matrix",
-                          made_by="evaluate.save_confusion_matrix_plot")
-        finally:
-            shutil.rmtree(cm_dir, ignore_errors=True)
+        matrices = {}
+        for name in MODELS:
+            saved = read_json(os.path.join(FINAL_DIR, "holdout", f"{name}.json"))
+            if mode == "live":
+                model, _ = load_saved_model(name, ctx["device"], CHECKPOINT_TAG)
+                y_true, y_pred = predict(model, loader, ctx["device"])
+                del model
+                if ctx["device"].type == "cuda":
+                    torch.cuda.empty_cache()
+            else:
+                y_true = np.array(saved["predictions"]["y_true"])
+                y_pred = np.array(saved["predictions"]["y_pred"])
+            ctx["holdout"][name] = (y_true, y_pred)
+            m = compute_metrics(y_true, y_pred)
+            ci = wilson_ci(int((y_true == y_pred).sum()), len(y_true))
+            pc = m["per_class"]
+            print(f"{PRETTY[name]}")
+            print(f"  accuracy {m['accuracy']:.2%} [95% Wilson CI {ci['low']:.2%}, {ci['high']:.2%}] | "
+                  f"sensitivity {pc['recall'][1]:.2%} | specificity {pc['recall'][0]:.2%} | "
+                  f"precision {pc['precision'][1]:.2%} | F1 {pc['f1'][1]:.2%} | macro-F1 {m['f1']:.3f}")
+            (tn, fp), (fn, tp) = m["confusion_matrix"]
+            print(f"  confusion matrix: healthy->healthy {tn}, healthy->diseased {fp}, "
+                  f"diseased->healthy {fn}, diseased->diseased {tp}")
+            for crop, row in sorted(per_crop_breakdown(y_true, y_pred, crops).items(),
+                                    key=lambda kv: CROP_ORDER.index(kv[0])):
+                print(f"  {crop:<8} n={row['n']:>5,}  accuracy {row['accuracy']:.2%}  (healthy recall "
+                      f"{row['healthy_recall']:.2%} of {row['n_healthy']}, diseased recall "
+                      f"{row['diseased_recall']:.2%})")
+            gates.print_gates(PRETTY[name], gates.holdout_gates(
+                y_true.tolist(), y_pred.tolist(), pre.test_fingerprint, pre.EXPECTED_TEST_FINGERPRINT))
+            if mode == "live":
+                rec.check(f"{PRETTY[name]} predictions identical to the saved holdout run (all 2,471 images)",
+                          y_pred.tolist() == saved["predictions"]["y_pred"],
+                          f"{int((y_pred != np.array(saved['predictions']['y_pred'])).sum())} differ")
+            matrices[name] = m["confusion_matrix"]
+            print()
+
+        fig, axes = page_fig(2.5, 1, 3)
+        for ax, name in zip(axes[0], MODELS):
+            cm = np.array(matrices[name])
+            share = normalize_confusion_matrix(cm)
+            ax.imshow(share, cmap="Blues", vmin=0, vmax=1)
+            for i in range(2):
+                for j in range(2):
+                    ax.text(j, i, f"{cm[i, j]:,}\n({share[i, j]:.1%})", ha="center", va="center", fontsize=7,
+                            color="white" if share[i, j] > 0.5 else "black")
+            ax.set_xticks([0, 1], ["healthy", "diseased"])
+            ax.set_yticks([0, 1], ["healthy", "diseased"] if name == MODELS[0] else ["", ""])
+            ax.set_xlabel("predicted")
+            ax.set_title(f"{PRETTY[name]}: accuracy {np.trace(cm) / cm.sum():.2%}")
+        axes[0][0].set_ylabel("true class")
+        rec.figure(fig, "confusion_matrices",
+                   "End of Module 2: confusion matrices of the three models on the 2,471-image holdout test set, "
+                   "computed in this run (counts, with each true class's share in brackets)")
 
         print("\nSample images through the three models:")
         probs = {}
@@ -925,24 +1065,23 @@ def m2_holdout(rec, ctx, args):
                               f"({max(probs[n][k], 1 - probs[n][k]):.1%})" for n in MODELS)
             print(f"  #{s['id']} {s['crop']:<8} true {'diseased' if s['binary'] else 'healthy':<9} {preds}")
 
-        n = len(ctx["samples"])
-        fig, axes = plt.subplots(1, n, figsize=(3.1 * n, 4.6))
-        for k, (ax, s) in enumerate(zip(axes, ctx["samples"])):
-            ax.imshow(s["blurred"])
-            ax.axis("off")
-            truth = "diseased" if s["binary"] else "healthy"
-            ax.set_title(f"{sample_title(s)}\ntrue: {truth}", fontsize=9, color=CLASS_COLORS[s["binary"]])
+        fig, axes = page_fig(5.9, 2, 3)
+        for k, s in enumerate(ctx["samples"]):
             lines = []
             for name in MODELS:
                 p = probs[name][k]
                 pred = int(p >= 0.5)
-                lines.append(f"{PRETTY[name]}: {'diseased' if pred else 'healthy'} {max(p, 1 - p):.1%}"
-                             + ("" if pred == s["binary"] else "  ✗"))
-            ax.text(0.5, -0.04, "\n".join(lines), transform=ax.transAxes, ha="center", va="top", fontsize=8,
-                    family="DejaVu Sans Mono")
-        fig.suptitle("M2.8 holdout: sample test images classified by the three fine-tuned models "
-                     "(prediction and confidence)", fontsize=11)
-        rec.figure(fig, "sample_predictions")
+                lines.append(f"{PRETTY[name]:<11} {'diseased' if pred else 'healthy':<8} {max(p, 1 - p):6.1%}"
+                             + ("" if pred == s["binary"] else " ✗"))
+            ax = axes[s["row"]][s["col"]]
+            image_ax(ax, s["blurred"], title=f"#{s['id']} {s['crop']}, true: {s['label_name']}",
+                     below="\n".join(lines))
+            ax.title.set_color(CLASS_COLORS[s["binary"]])
+            ax.xaxis.label.set_family("DejaVu Sans Mono")
+            ax.xaxis.label.set_fontsize(6.5)
+        rec.figure(fig, "sample_predictions",
+                   "End of Module 2: the six sample test images classified by the three fine-tuned models "
+                   "(predicted class and confidence)")
 
 
 # ---------------------------------------------------------------------------
@@ -969,44 +1108,56 @@ def m3_input(rec, ctx):
                           and arrays["y_true"][m] == ctx["holdout"][m][0].tolist() for m in MODELS))
 
 
+METRIC_NAMES = {"cv_accuracy": "5-fold CV accuracy", "cv_f1": "5-fold CV macro-F1",
+                "latency_ms": "GPU latency (per image)", "cpu_latency_ms": "CPU latency (per image)"}
+
+
+def _p(p):
+    return f"{p:.2f}" if p >= 0.01 else f"{p:.1e}"
+
+
 def _flow_figure(results):
-    row_h = 1.25
-    fig, ax = plt.subplots(figsize=(16, row_h * len(results) + 0.5))
-    ax.set_xlim(0, 16)
-    ax.set_ylim(0, row_h * len(results))
+    """Top-to-bottom flowchart, one column per repeated measure, all ending in the model comparison."""
+    height = 4.5
+    fig = plt.figure(figsize=(PAPER_WIDTH, height))
+    ax = fig.add_axes((0, 0, 1, 1))
+    ax.set_xlim(0, PAPER_WIDTH)
+    ax.set_ylim(0, height)
     ax.axis("off")
-    xs = (0.9, 3.6, 7.6, 11.6, 14.9)       # box centres (inches)
-    half = (0.75, 1.5, 1.75, 1.25, 0.7)    # box half-widths, so arrows run between box edges
-    for row, (metric, res) in enumerate(results.items()):
-        y = row_h * (len(results) - row) - row_h / 2
+    n = len(results)
+    xs = [PAPER_WIDTH * (k + 0.5) / n for k in range(n)]
+    ys = (4.22, 3.45, 2.33, 1.35)                   # measure, normality, test, post-hoc
+    style = dict(ha="center", va="center", fontsize=6.8, linespacing=1.25)
+    arrow = dict(arrowstyle="->", color="#555", lw=0.8, shrinkA=5, shrinkB=5)
+    out = ax.text(PAPER_WIDTH / 2, 0.33, "Model comparison\n(with the Pearson correlation, hypothesis decisions "
+                  "and McNemar test)", bbox=dict(boxstyle="round,pad=0.5", fc="#ede7f6", ec="#555"),
+                  **{**style, "fontsize": 7.2})
+    for x, (metric, res) in zip(xs, results.items()):
         normal = res["normality"]["overall_normal"]
-        ps = "/".join(f"{v['p_value']:.2f}" if v["p_value"] >= 0.01 else f"{v['p_value']:.1e}"
-                      for v in res["normality"]["per_model"].values())
+        pm = res["normality"]["per_model"]
         test = res["test"]
         if res["branch"] == "parametric":
-            t = f"RM-ANOVA (Greenhouse-Geisser)\nF = {test['f_statistic']:.2f}, p = {test['p_value']:.2f}\nGG p = {test['p_value_gg']:.2f}"
             sig = test["significant_gg"]
-            post = "Tukey HSD + paired t (Holm)" if sig else "post-hoc not run\n(not significant)"
+            test_text = (f"Repeated-measures ANOVA\nF = {test['f_statistic']:.2f}, p = {_p(test['p_value'])}\n"
+                         f"Greenhouse-Geisser\np = {_p(test['p_value_gg'])}")
+            post = "Tukey HSD and\npaired t-tests (Holm)" if sig else "post-hoc tests\nnot run"
         else:
-            t = f"Friedman\nχ² = {test['statistic']:.1f}, p = {test['p_value']:.2g}"
             sig = test["significant"]
-            post = ("Nemenyi: all pairs differ" if sig and all(p < 0.05 for p in test["nemenyi"].values())
-                    else ("Nemenyi post-hoc" if sig else "post-hoc not run\n(not significant)"))
-        boxes = (
-            (metric.replace("_", " "), "#e8eaf6"),
-            (f"Shapiro-Wilk\np = {ps}\n→ {'normal' if normal else 'not normal'}", "#fff3e0"),
-            (t + f"\n→ {'significant' if sig else 'not significant'}", "#e3f2fd" if normal else "#fce4ec"),
+            test_text = f"Friedman test\nχ² = {test['statistic']:.1f}\np = {_p(test['p_value'])}"
+            all_differ = all(p < 0.05 for p in test["nemenyi"].values())
+            post = "Nemenyi test:\nall pairs differ" if sig and all_differ else (
+                "Nemenyi test" if sig else "post-hoc tests\nnot run")
+        normality_text = "Shapiro-Wilk\n" + "\n".join(f"{PRETTY[m]} p = {_p(v['p_value'])}" for m, v in pm.items())
+        boxes = [
+            (METRIC_NAMES.get(metric, metric).replace(" (", "\n("), "#e8eaf6"),
+            (normality_text + f"\n→ {'normal' if normal else 'not normal'}", "#fff3e0"),
+            (test_text + f"\n→ {'significant' if sig else 'not significant'}", "#e3f2fd" if normal else "#fce4ec"),
             (post, "#e8f5e9" if sig else "#f5f5f5"),
-            ("Model\ncomparison", "#ede7f6"),
-        )
-        for k, ((text, color), x) in enumerate(zip(boxes, xs)):
-            ax.text(x, y, text, ha="center", va="center", fontsize=8.5,
-                    bbox=dict(boxstyle="round,pad=0.45", fc=color, ec="#555"))
-            if k:
-                ax.annotate("", xy=(x - half[k] - 0.1, y), xytext=(xs[k - 1] + half[k - 1] + 0.1, y),
-                            arrowprops=dict(arrowstyle="->", color="#555"))
-    fig.suptitle("M3.1 path each repeated measure took through Module 3 (computed now; Shapiro-Wilk p for "
-                 "MobileNetV2/ResNet18/VGG16)", fontsize=11)
+        ]
+        artists = [ax.text(x, y, text, bbox=dict(boxstyle="round,pad=0.45", fc=color, ec="#555"), **style)
+                   for (text, color), y in zip(boxes, ys)]
+        for upper, lower in zip(artists, artists[1:] + [out]):
+            ax.annotate("", xy=(0.5, 1), xycoords=lower, xytext=(0.5, 0), textcoords=upper, arrowprops=arrow)
     return fig
 
 
@@ -1046,7 +1197,10 @@ def m3_branches(rec, ctx):
         rec.check("normality, branch and test results equal the saved Module 3 results",
                   json.dumps(results, sort_keys=True, default=str) ==
                   json.dumps({m: saved[m] for m in metrics}, sort_keys=True, default=str))
-        rec.figure(_flow_figure(results), "decision_paths")
+        rec.figure(_flow_figure(results), "decision_paths",
+                   "Module 3: the path each repeated measure takes through the Shapiro-Wilk normality test, the "
+                   "repeated-measures ANOVA or Friedman test, and the post-hoc tests, with the values computed in "
+                   "this run")
 
 
 def m3_pearson(rec, ctx):
@@ -1147,7 +1301,10 @@ def pick_samples(dataset, manifest_rows, test_indices):
             idx = rng.choice(pool)
             rel = manifest_rows[idx]["file_path"]
             samples.append({"id": len(samples) + 1, "idx": idx, "crop": crop, "rel": rel,
-                            "path": dataset.samples[idx][0], "folder_label": rel.split("/")[-2]})
+                            "path": dataset.samples[idx][0], "folder_label": rel.split("/")[-2],
+                            "label_name": ("healthy", "diseased")[label],
+                            # position in the 2 x 3 sample grids: rows healthy/diseased, columns crops
+                            "row": label, "col": CROP_ORDER.index(crop)})
     return samples
 
 
@@ -1161,13 +1318,21 @@ def main():
     parser.add_argument("--mini-epochs", type=int, default=3)
     parser.add_argument("--mini-train", type=int, default=640)
     parser.add_argument("--mini-val", type=int, default=320)
+    parser.add_argument("--paper-width", type=float, default=6.5,
+                        help="text width of the paper's page in inches (8.5 in page minus margins); every image "
+                             "is drawn exactly this wide")
+    parser.add_argument("--console-theme", choices=sorted(CONSOLE_THEMES), default="light",
+                        help="light prints cleanly on paper; dark looks like a terminal")
     args = parser.parse_args()
 
+    global PAPER_WIDTH
+    PAPER_WIDTH = args.paper_width
+    plt.rcParams.update(PAPER_RC)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     if os.path.isdir(args.out_dir):
         shutil.rmtree(args.out_dir)
-    rec = Recorder(args.out_dir)
+    rec = Recorder(args.out_dir, args.paper_width, args.console_theme)
 
     from src.module1_preprocessing import preprocessing as pre
 
@@ -1209,8 +1374,10 @@ def main():
         summary(rec)
     finally:
         transcript = rec.write_transcript()
+        captions = rec.write_captions()
         print(f"\n{len(rec.files)} images in {os.path.relpath(args.out_dir, REPO_ROOT)} | transcript "
-              f"{os.path.relpath(transcript, REPO_ROOT)} | {time.time() - started:.0f} s")
+              f"{os.path.relpath(transcript, REPO_ROOT)} | captions {os.path.relpath(captions, REPO_ROOT)} | "
+              f"{time.time() - started:.0f} s")
     if not all(ok for _, _, ok, _ in rec.checks):
         sys.exit(1)
 
