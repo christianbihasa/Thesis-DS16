@@ -469,10 +469,13 @@ def render(summary):
 
     props = summary.get("image_properties")
     if props:
-        L += ["## 7. Image properties: misclassified versus correctly classified (MobileNetV2)", "",
+        L += ["## 7. Image properties: test images misclassified by at least one model versus correct for all three", "",
               "| Group | n | Brightness (0-255) | Contrast (SD) | Sharpness (Laplacian variance) |", "|---|---|---|---|---|"]
         for g in ("wrong", "correct"):
-            r = props[g]
+            r = props.get(g)
+            if r is None:
+                L.append(f"| {g} | 0 | - | - | - |")
+                continue
             L.append(f"| {g} | {r['n']} | {r['brightness']:.1f} | {r['contrast']:.1f} | {r['sharpness']:.1f} |")
         L.append("")
 
@@ -551,9 +554,10 @@ def main(tag, seed_tags, checkpoint_tag, do_model_checks, skip_images):
             images, _ = load_images(manifest, test_order)
             print("Note: no split lock with train indices; near-duplicate check skipped.")
 
-        mob = {it["index"]: it for it in items["mobilenetv2"]}
-        groups = {"wrong": [i for i in test_order if mob[i]["y_true"] != mob[i]["y_pred"]],
-                  "correct": [i for i in test_order if mob[i]["y_true"] == mob[i]["y_pred"]]}
+        # Pooled over the three models: with near-perfect accuracy one model alone can have no errors.
+        n_wrong = ov["per_image_count"]
+        groups = {"wrong": [i for i in test_order if n_wrong.get(i, 0) > 0],
+                  "correct": [i for i in test_order if n_wrong.get(i, 0) == 0]}
         summary["image_properties"] = {}
         for g, idx in groups.items():
             if idx:
