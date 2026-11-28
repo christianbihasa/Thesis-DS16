@@ -19,9 +19,10 @@ from src.module2_training.models import MODEL_BUILDERS, NUM_CLASSES  # noqa: F40
 from src.module2_training.trainer import ModelTrainer
 
 EPOCHS = 25
-# Chosen on validation loss from the 1e-3 .. 1e-6 sweep (outputs/reports/learning_rate_comparison.md):
-# lowest best validation loss for all three models; 1e-3 collapsed VGG16.
+# Default learning rate. The corn-only revision re-runs the 1e-3 .. 1e-6 sweep (config A, --lr) and
+# select_lr.py picks the rate on validation loss only; every later run passes that rate with --lr.
 LEARNING_RATE = 1e-4
+SWEEP_LEARNING_RATES = (1e-3, 1e-4, 1e-5, 1e-6)
 EARLY_STOPPING_PATIENCE = 5
 TARGET_VAL_ACCURACY = 0.95
 DEFAULT_SEED = 42
@@ -44,23 +45,23 @@ CONFIGS = {
 
 
 
-def build_training_components(model, weights, cfg):
+def build_training_components(model, weights, cfg, lr=LEARNING_RATE):
     """The one place the training recipe is defined. train_all.py and evaluate.py's cross-validation
     both call this, so a fold can never be trained differently from the holdout run."""
     criterion = nn.CrossEntropyLoss(weight=weights)
     optimizer_class = torch.optim.AdamW if cfg["optimizer"] == "adamw" else torch.optim.Adam
-    optimizer = optimizer_class(model.parameters(), lr=LEARNING_RATE, weight_decay=cfg["weight_decay"])
+    optimizer = optimizer_class(model.parameters(), lr=lr, weight_decay=cfg["weight_decay"])
     scheduler = (torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, **SCHEDULER_SETTINGS)
                  if cfg["scheduler"] else None)
     return criterion, optimizer, scheduler
 
 
-def recipe(config_name, max_epochs=EPOCHS):
+def recipe(config_name, max_epochs=EPOCHS, lr=LEARNING_RATE):
     """Human-readable record of everything that defines a training run, stored with every result."""
     return {
         "config": config_name,
         **CONFIGS[config_name],
-        "learning_rate": LEARNING_RATE,
+        "learning_rate": lr,
         "scheduler_settings": SCHEDULER_SETTINGS if CONFIGS[config_name]["scheduler"] else None,
         "max_epochs": max_epochs,
         "early_stopping_patience": EARLY_STOPPING_PATIENCE,
@@ -123,7 +124,7 @@ def load_histories(tag):
     return histories
 
 
-def main(config_name="A", seed=DEFAULT_SEED, tag=None, model_names=None, max_epochs=EPOCHS):
+def main(config_name="A", seed=DEFAULT_SEED, tag=None, model_names=None, max_epochs=EPOCHS, lr=LEARNING_RATE):
     if len(full_dataset.classes) != NUM_CLASSES:
         raise ValueError(
             f"Expected {NUM_CLASSES} classes (healthy, diseased) but found "
@@ -141,7 +142,7 @@ def main(config_name="A", seed=DEFAULT_SEED, tag=None, model_names=None, max_epo
     warn_if_dirty(prov)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     weights_on_device = class_weights.to(device)
-    print(f"Run '{tag}': config {config_name} {cfg}, seed {seed}, max epochs {max_epochs}")
+    print(f"Run '{tag}': config {config_name} {cfg}, lr {lr:g}, seed {seed}, max epochs {max_epochs}")
     print(f"Images from: {prov['image_source']} | Class weights (healthy, diseased): {class_weights.tolist()}")
 
     train_loader, val_loader, _ = build_loaders(augment=cfg["augment"])
@@ -155,7 +156,7 @@ def main(config_name="A", seed=DEFAULT_SEED, tag=None, model_names=None, max_epo
         # Same seed before every model, so each starts from equivalent randomness.
         set_seed(seed)
         model = MODEL_BUILDERS[name]()
-        criterion, optimizer, scheduler = build_training_components(model, weights_on_device, cfg)
+        criterion, optimizer, scheduler = build_training_components(model, weights_on_device, cfg, lr)
 
         trainer = ModelTrainer(
             model=model,
@@ -174,7 +175,7 @@ def main(config_name="A", seed=DEFAULT_SEED, tag=None, model_names=None, max_epo
         history["gates"] = gates.training_gates(history, val_targets, max_epochs)
         write_json(os.path.join(train_dir, f"{name}_history.json"), history)
         write_json(os.path.join(train_dir, f"{name}_run.json"), {
-            "tag": tag, "model": name, "seed": seed, "recipe": recipe(config_name, max_epochs),
+            "tag": tag, "model": name, "seed": seed, "recipe": recipe(config_name, max_epochs, lr),
             "started": started, "finished": time.strftime("%Y-%m-%d %H:%M:%S"),
             "train_seconds": history["train_seconds"], "checkpoint": trainer.best_model_path,
             "provenance": prov,
@@ -201,9 +202,12 @@ if __name__ == "__main__":
                                       "Default: <config>-s<seed>.")
     parser.add_argument("--models", help="Comma-separated subset, e.g. vgg16 (default: all three).")
     parser.add_argument("--max-epochs", type=int, default=EPOCHS)
+    parser.add_argument("--lr", type=float, default=LEARNING_RATE,
+                        help="Learning rate (default 1e-4; after the sweep, pass the rate select_lr.py chose).")
     args = parser.parse_args()
 
     selected = args.models.split(",") if args.models else None
     if selected and any(m not in MODEL_BUILDERS for m in selected):
         parser.error(f"--models must be from {list(MODEL_BUILDERS)}")
-    main(config_name=args.config, seed=args.seed, tag=args.tag, model_names=selected, max_epochs=args.max_epochs)
+    main(config_name=args.config, seed=args.seed, tag=args.tag, model_names=selected, max_epochs=args.max_epochs,
+         lr=args.lr)

@@ -29,11 +29,11 @@ MODEL_LABELS = {"mobilenetv2": "MobileNetV2", "resnet18": "ResNet18", "vgg16": "
 LABEL_TO_NAME = {v: k for k, v in MODEL_LABELS.items()}
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff")
 DEFAULT_THRESHOLD = 0.80
-METRICS_PATH = os.path.join(REPO_ROOT, "outputs", "runs", "final", "performance_metrics.json")
+METRICS_PATH = os.path.join(REPO_ROOT, "outputs", "runs", "corn-final", "performance_metrics.json")
 
 OUT_OF_SCOPE_NOTE = (
-    "The model answers *healthy* or *diseased* for **any** photo, including ones that are not a rice, "
-    "corn or coconut leaf. It was trained and tested on public dataset photos, so photos taken "
+    "The model answers *healthy* or *diseased* for **any** photo, including ones that are not a corn "
+    "leaf. It was trained and tested on public dataset photos, so photos taken "
     "differently (lighting, background, distance) may be less reliable."
 )
 
@@ -90,7 +90,7 @@ def write_csv(rows, header):
 
 def run_single(image, model_label, show_heatmap, threshold):
     if image is None:
-        return None, "Upload a photo of a rice, corn or coconut leaf.", None
+        return None, "Upload a photo of a corn leaf.", None
     name = LABEL_TO_NAME[model_label]
     row = predictor.predict([image], name, batch_size=1)[0]
     probs = {"Diseased": row["p_diseased"], "Healthy": 1.0 - row["p_diseased"]}
@@ -167,14 +167,15 @@ def run_compare(files):
 def about_markdown():
     text = ["### What this demo runs",
             f"Three ImageNet-pretrained CNNs fine-tuned to classify a leaf photo as **healthy** or **diseased** "
-            f"(rice, corn, coconut), using the final training recipe (configuration C) with seed 42: checkpoints "
+            f"(corn, *Zea mays*), using the final training recipe with seed 42: checkpoints "
             f"`saved_models/{predictor.checkpoint_tag}/`. Each photo goes through the same preprocessing as in "
             "the evaluation: resize to 224x224, Gaussian blur (radius 1.5), ImageNet normalization.", ""]
     if os.path.isfile(METRICS_PATH):
         import json
         with open(METRICS_PATH, encoding="utf-8") as f:
             models = json.load(f)["models"]
-        text += ["### Results on the 2,471-image test set",
+        n_test = sum(sum(r) for r in next(iter(models.values()))["confusion_matrix"])
+        text += [f"### Results on the {n_test:,}-image test set",
                  "| Model | Accuracy [95% CI] | 5-fold CV | Parameters | File size | GFLOPs | CPU ms |",
                  "|---|---|---|---|---|---|---|"]
         for name, e in models.items():
@@ -187,9 +188,9 @@ def about_markdown():
                         f"{p['size_mb']:.1f} MB | {gflops} | {cpu} |")
         text.append("")
     text += ["### Use it as a triage aid",
-             "When the model says *diseased* it is right about 99% of the time on the test set; when it says "
-             "*healthy*, about 1 in 10 of those leaves was actually diseased. Rice is the hardest crop "
-             "(about 93% accuracy). Results below the confidence threshold are marked **uncertain**.", "",
+             "Treat a *healthy* answer with more caution than a *diseased* one: the error analysis "
+             "(outputs/runs/corn-final/error_analysis/) shows how many diseased test leaves each model called "
+             "healthy. Results below the confidence threshold are marked **uncertain**.", "",
              "### Limits", OUT_OF_SCOPE_NOTE]
     return "\n".join(text)
 
@@ -201,7 +202,7 @@ def about_markdown():
 def build_ui():
     choices = [MODEL_LABELS[n] for n in predictor.models]
     with gr.Blocks(title="DS16 Leaf Health Demo") as ui:
-        gr.Markdown("# Leaf health check\nRice, corn and coconut leaves: **healthy** or **diseased**. "
+        gr.Markdown("# Leaf health check\nCorn (*Zea mays*) leaves: **healthy** or **diseased**. "
                     "Runs offline on this computer.")
         with gr.Tab("Single photo"):
             with gr.Row():

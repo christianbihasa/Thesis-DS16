@@ -16,7 +16,9 @@ import onnxruntime as ort
 from PIL import Image, ImageFilter
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-DEFAULT_ONNX_DIR = os.path.join(REPO_ROOT, "saved_models", "abl-C-s42", "onnx")
+# Corn-only revision: the final seed-42 checkpoints are corn-abl-<winning config>-s42 (C unless the ablation
+# chose otherwise; pass --onnx-dir then).
+DEFAULT_ONNX_DIR = os.path.join(REPO_ROOT, "saved_models", "corn-abl-C-s42", "onnx")
 
 # Must stay equal to src/module1_preprocessing/transforms.py (checked by onnx_export.py).
 IMAGE_SIZE = (224, 224)

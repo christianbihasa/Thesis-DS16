@@ -1,5 +1,11 @@
 # DS16 Defense Demo
 
+> **Corn-only revision (Nov 2026):** the demo now loads the corn models. The default checkpoint folder is
+> `saved_models/corn-abl-<winning config>-s42/` (read from `outputs/reports/corn/ablation/decision.json`),
+> and the parity check compares against `outputs/runs/corn-final/`. Numbers, photo names and the
+> defense script below are from the three-crop study and must be re-done after the corn re-run
+> (`python -m src.demo.make_defense_batch`, then `python -m src.demo.parity_check`).
+
 A demonstration of the trained healthy / diseased leaf classifier for the thesis defense: an offline GUI
 for single photos and batches, Grad-CAM heatmaps, a live model comparison, and an ONNX export that runs
 without PyTorch.

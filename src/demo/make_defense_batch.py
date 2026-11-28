@@ -28,13 +28,13 @@ from src.module2_training.models import CLASS_NAMES  # noqa: E402
 from src.module2_training.run_utils import read_json  # noqa: E402
 
 MODELS = ("mobilenetv2", "resnet18", "vgg16")
-CROPS = ("rice", "corn", "coconut")
+CROPS = ("corn",)
 PER_GROUP = 3
 N_MISTAKES = 3
 SEED = 42
 
 
-def main(holdout_tag="final"):
+def main(holdout_tag="corn-final"):
     datasets = os.path.join(REPO_ROOT, "datasets")
     out_dir = os.path.join(datasets, "defense_batch")
     with open(os.path.join(datasets, "manifest.csv"), encoding="utf-8") as f:
