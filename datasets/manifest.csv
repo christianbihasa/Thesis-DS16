@@ -1,5 +1,4 @@
 file_path,crop,source,disease_status,binary_label
-corn/Corn Disease detection/Healthy corn/20200727_091607.jpg,corn,Acharya (Kaggle),Healthy,0
 corn/Corn Disease detection/Healthy corn/20200610_063438.jpg,corn,Acharya (Kaggle),Healthy,0
 corn/Corn Disease detection/Healthy corn/20200610_063444.jpg,corn,Acharya (Kaggle),Healthy,0
 corn/Corn Disease detection/Healthy corn/20200610_063447.jpg,corn,Acharya (Kaggle),Healthy,0
@@ -975,6 +974,7 @@ corn/Corn Disease detection/Healthy corn/20200727_091557(0).jpg,corn,Acharya (Ka
 corn/Corn Disease detection/Healthy corn/20200727_091557.jpg,corn,Acharya (Kaggle),Healthy,0
 corn/Corn Disease detection/Healthy corn/20200727_091602.jpg,corn,Acharya (Kaggle),Healthy,0
 corn/Corn Disease detection/Healthy corn/20200727_091604.jpg,corn,Acharya (Kaggle),Healthy,0
+corn/Corn Disease detection/Healthy corn/20200727_091607.jpg,corn,Acharya (Kaggle),Healthy,0
 corn/Corn Disease detection/Healthy corn/20200727_091608.jpg,corn,Acharya (Kaggle),Healthy,0
 corn/Corn Disease detection/Healthy corn/20200727_091611.jpg,corn,Acharya (Kaggle),Healthy,0
 corn/Corn Disease detection/Healthy corn/20200727_091616.jpg,corn,Acharya (Kaggle),Healthy,0
