@@ -1,6 +1,7 @@
 """Module 2 evaluation, in stages that can run separately (and in parallel on several GPUs):
 
-  --holdout    test-set metrics, Wilson CI, per-crop table, confusion matrices, gates G5/G6
+  --holdout    test-set metrics, Wilson CI, per-source / per-disease tables, per-image probabilities
+               (for the error analysis), confusion matrices, gates G5/G6
   --latency    batch-size-1 latency for all models back to back, measured twice (2nd pass reversed)
   --cv         stratified k-fold CV, one result file per (model, fold); finished folds are skipped
   --aggregate  combines the pieces into performance_metrics.json for Module 3
@@ -59,6 +60,7 @@ from src.module2_training.train_all import (
     MODEL_BUILDERS,
     NUM_CLASSES,
     TARGET_VAL_ACCURACY,
+    LEARNING_RATE,
     build_training_components,
     recipe,
 )
@@ -76,16 +78,19 @@ CPU_THREADS = 4         # Plan D7: fixed thread count so CPU latency is reproduc
 # Prediction and metrics
 # ---------------------------------------------------------------------------
 
-def predict(model, loader, device):
-    """Runs `model` over `loader`; returns (y_true, y_pred) as integer numpy arrays."""
+def predict(model, loader, device, with_probs=False):
+    """Runs `model` over `loader`; returns (y_true, y_pred) as integer numpy arrays, plus the softmax
+    probability of 'diseased' per image when `with_probs` (used by the error analysis)."""
     model.eval()
-    y_true, y_pred = [], []
+    y_true, y_pred, p_diseased = [], [], []
     with torch.inference_mode():
         for images, labels in loader:
             outputs = model(images.to(device, non_blocking=True))
             y_pred.append(outputs.argmax(dim=1).cpu())
+            p_diseased.append(torch.softmax(outputs.float(), dim=1)[:, 1].cpu())
             y_true.append(labels)
-    return torch.cat(y_true).numpy(), torch.cat(y_pred).numpy()
+    result = (torch.cat(y_true).numpy(), torch.cat(y_pred).numpy())
+    return (*result, torch.cat(p_diseased).numpy()) if with_probs else result
 
 
 def compute_metrics(y_true, y_pred, num_classes=NUM_CLASSES):
@@ -133,20 +138,31 @@ def wilson_ci(correct, total, alpha=0.05):
     return {"low": float(low), "high": float(high), "confidence": 1 - alpha, "method": "wilson"}
 
 
-def per_crop_breakdown(y_true, y_pred, crops):
-    """Accuracy and per-class recall for each crop, always with counts (coconut has only ~10
-    healthy test images, so its healthy recall must never be read without n)."""
+def subgroup_breakdown(y_true, y_pred, groups):
+    """Accuracy and per-class recall for each subgroup (source dataset, or source label), always with
+    counts: some cells are small (e.g. TARI healthy leaves), so a rate must never be read without n.
+    Each accuracy also carries its 95% Wilson interval."""
     rows = {}
-    for crop in sorted(set(crops)):
-        idx = [i for i, c in enumerate(crops) if c == crop]
+    for group in sorted(set(groups)):
+        idx = [i for i, g in enumerate(groups) if g == group]
         t, p = y_true[idx], y_pred[idx]
+        correct = int((t == p).sum())
         row = {"n": len(idx), "n_healthy": int((t == 0).sum()), "n_diseased": int((t == 1).sum()),
-               "accuracy": float((t == p).mean())}
+               "correct": correct, "errors": len(idx) - correct, "accuracy": correct / len(idx),
+               "accuracy_wilson_ci": wilson_ci(correct, len(idx))}
         for cls, key in ((0, "healthy_recall"), (1, "diseased_recall")):
             mask = t == cls
             row[key] = float((p[mask] == cls).mean()) if mask.any() else None
-        rows[crop] = row
+        rows[group] = row
     return rows
+
+
+def per_subgroup(y_true, y_pred, indices):
+    """Results per source dataset and per source label (the corn-only replacement of the per-crop table)."""
+    sources = [full_dataset.sources[i] for i in indices]
+    labels = [f"{full_dataset.sources[i]} | {full_dataset.disease_statuses[i]}" for i in indices]
+    return {"by_source": subgroup_breakdown(y_true, y_pred, sources),
+            "by_label": subgroup_breakdown(y_true, y_pred, labels)}
 
 
 def normalize_confusion_matrix(cm):
@@ -240,13 +256,12 @@ def latency_stats(samples):
 def stage_holdout(tag, checkpoint_tag, model_names, device, prov):
     """Test-set evaluation (the first and only time a final configuration touches the test set)."""
     loader = make_loader(test_dataset, shuffle=False)
-    crops = [full_dataset.crops[i] for i in test_indices]
     out_dir = run_dir(tag, "holdout")
 
     for name in model_names:
         print(f"\n{'=' * 60}\nHoldout: {name}\n{'=' * 60}")
         model, checkpoint_path = load_saved_model(name, device, checkpoint_tag)
-        y_true, y_pred = predict(model, loader, device)
+        y_true, y_pred, p_diseased = predict(model, loader, device, with_probs=True)
         metrics = compute_metrics(y_true, y_pred)
         correct = int((y_true == y_pred).sum())
 
@@ -260,10 +275,16 @@ def stage_holdout(tag, checkpoint_tag, model_names, device, prov):
             "confusion_matrix_plot": save_confusion_matrix_plot(
                 metrics["confusion_matrix"], full_dataset.classes, name, run_dir(tag, "confusion_matrices")),
             "accuracy_wilson_ci": wilson_ci(correct, len(y_true)),
-            "per_crop": per_crop_breakdown(y_true, y_pred, crops),
+            "per_subgroup": per_subgroup(y_true, y_pred, test_indices),
             "gates": gates.holdout_gates(y_true.tolist(), y_pred.tolist(), test_fingerprint,
                                          EXPECTED_TEST_FINGERPRINT),
             "predictions": {"y_true": y_true.tolist(), "y_pred": y_pred.tolist()},
+            # One row per test image, in test-set order, for the error analysis.
+            "test_items": [
+                {"index": int(i), "file_path": full_dataset.file_paths[i], "source": full_dataset.sources[i],
+                 "disease_status": full_dataset.disease_statuses[i], "y_true": int(t), "y_pred": int(p),
+                 "p_diseased": float(q)}
+                for i, t, p, q in zip(test_indices, y_true, y_pred, p_diseased)],
             "provenance": prov,
         }
         write_json(os.path.join(out_dir, f"{name}.json"), entry)
@@ -272,10 +293,12 @@ def stage_holdout(tag, checkpoint_tag, model_names, device, prov):
         print(f"Test  Acc: {metrics['accuracy']:.4f} [95% CI {ci['low']:.4f}, {ci['high']:.4f}] | "
               f"Prec: {metrics['precision']:.4f} | Rec: {metrics['recall']:.4f} | "
               f"F1: {metrics['f1']:.4f} | Spec: {metrics['specificity']:.4f}")
-        for crop, row in entry["per_crop"].items():
-            hr = "n/a" if row["healthy_recall"] is None else f"{row['healthy_recall']:.3f}"
-            print(f"  {crop:<8} n={row['n']:>4} ({row['n_healthy']} healthy) acc={row['accuracy']:.4f} "
-                  f"healthy recall={hr} (n={row['n_healthy']})")
+        for kind in ("by_source", "by_label"):
+            for group, row in entry["per_subgroup"][kind].items():
+                hr = "n/a" if row["healthy_recall"] is None else f"{row['healthy_recall']:.3f}"
+                dr = "n/a" if row["diseased_recall"] is None else f"{row['diseased_recall']:.3f}"
+                print(f"  {group[:58]:<58} n={row['n']:>4} ({row['n_healthy']} H / {row['n_diseased']} D) "
+                      f"acc={row['accuracy']:.4f} healthy recall={hr} diseased recall={dr}")
         gates.print_gates(name, entry["gates"])
 
         del model
@@ -375,7 +398,7 @@ def cv_splits(n_folds):
     return targets, list(skf.split(np.arange(len(targets)), targets))
 
 
-def stage_cv(tag, config_name, seed, model_names, n_folds, fold_ids, cv_epochs, device, prov):
+def stage_cv(tag, config_name, seed, model_names, n_folds, fold_ids, cv_epochs, device, prov, lr=LEARNING_RATE):
     """Stratified k-fold CV, retraining each model from pretrained weights per fold with the same
     recipe as train_all.py. Each fold's training portion is split again (stratified) into
     train/validation, so early stopping never sees the held-out fold. Augmentation (config C)
@@ -383,7 +406,7 @@ def stage_cv(tag, config_name, seed, model_names, n_folds, fold_ids, cv_epochs, 
     cfg = CONFIGS[config_name]
     targets, splits = cv_splits(n_folds)
     out_dir = run_dir(tag, "cv_folds")
-    fold_recipe = {**recipe(config_name, cv_epochs), "seed": seed, "n_folds": n_folds,
+    fold_recipe = {**recipe(config_name, cv_epochs, lr), "seed": seed, "n_folds": n_folds,
                    "cv_seed": CV_SEED, "cv_val_fraction": CV_VAL_FRACTION}
 
     for name in model_names:
@@ -409,7 +432,7 @@ def stage_cv(tag, config_name, seed, model_names, n_folds, fold_ids, cv_epochs, 
             model = MODEL_BUILDERS[name](pretrained=True)
             # Class weights from this fold's own training split, same approach as train_all.py.
             fold_weights = compute_class_weights(targets[train_idx].tolist()).to(device)
-            criterion, optimizer, scheduler = build_training_components(model, fold_weights, cfg)
+            criterion, optimizer, scheduler = build_training_components(model, fold_weights, cfg, lr)
 
             # Fold checkpoints are throwaway, so they go to a temp dir and never touch saved_models/.
             with tempfile.TemporaryDirectory() as tmp_dir:
@@ -601,7 +624,8 @@ def stage_aggregate(tag, model_names, n_folds, device, latency_repeat_tags=None,
             "confusion_matrix_normalized": holdout["confusion_matrix_normalized"],
             "confusion_matrix_plot": holdout["confusion_matrix_plot"],
             "accuracy_wilson_ci": holdout["accuracy_wilson_ci"],
-            "per_crop": holdout["per_crop"],
+            "per_subgroup": holdout["per_subgroup"],
+            "test_items": holdout["test_items"],
             "gates": holdout["gates"],
             "checkpoint": holdout["checkpoint"],
             "profile": profile,
@@ -649,7 +673,8 @@ def stage_aggregate(tag, model_names, n_folds, device, latency_repeat_tags=None,
 
 def main(tag, checkpoint_tag=None, config_name="A", seed=DEFAULT_SEED, model_names=None, stages=None,
          n_folds=N_FOLDS, fold_ids=None, cv_epochs=EPOCHS, latency_warmup=LATENCY_WARMUP,
-         latency_runs=LATENCY_RUNS, latency_repeat_tags=None, seed_tags=None, cpu_threads=CPU_THREADS):
+         latency_runs=LATENCY_RUNS, latency_repeat_tags=None, seed_tags=None, cpu_threads=CPU_THREADS,
+         lr=LEARNING_RATE):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     checkpoint_tag = checkpoint_tag or tag
     model_names = model_names or list(MODEL_BUILDERS)
@@ -668,7 +693,7 @@ def main(tag, checkpoint_tag=None, config_name="A", seed=DEFAULT_SEED, model_nam
     if "cpu_profile" in stages:
         stage_cpu_profile(tag, checkpoint_tag, model_names, latency_warmup, latency_runs, cpu_threads, prov)
     if "cv" in stages:
-        stage_cv(tag, config_name, seed, model_names, n_folds, fold_ids, cv_epochs, device, prov)
+        stage_cv(tag, config_name, seed, model_names, n_folds, fold_ids, cv_epochs, device, prov, lr)
     if "aggregate" in stages:
         stage_aggregate(tag, list(MODEL_BUILDERS), n_folds, device, latency_repeat_tags, seed_tags)
 
@@ -679,6 +704,7 @@ if __name__ == "__main__":
     parser.add_argument("--checkpoint-tag", help="Read checkpoints from saved_models/<checkpoint-tag>/ (default: --tag).")
     parser.add_argument("--config", choices=sorted(CONFIGS), default="A", help="Training recipe for CV folds.")
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help="Training seed for CV (fold k uses seed + k).")
+    parser.add_argument("--lr", type=float, default=LEARNING_RATE, help="Learning rate for CV folds (default 1e-4).")
     parser.add_argument("--models", help="Comma-separated subset (default: all three).")
     parser.add_argument("--holdout", action="store_true", help="Run the holdout test-set stage.")
     parser.add_argument("--latency", action="store_true", help="Run the latency stage.")
@@ -715,4 +741,4 @@ if __name__ == "__main__":
          latency_warmup=args.latency_warmup, latency_runs=args.latency_runs,
          latency_repeat_tags=args.latency_repeat_tags.split(",") if args.latency_repeat_tags else None,
          seed_tags=args.seed_tags.split(",") if args.seed_tags else None,
-         cpu_threads=args.cpu_threads)
+         cpu_threads=args.cpu_threads, lr=args.lr)

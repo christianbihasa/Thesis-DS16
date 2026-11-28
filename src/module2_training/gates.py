@@ -1,5 +1,7 @@
 """Sanity gates run automatically after training (G1-G4) and holdout evaluation (G5-G6).
 
+Corn-only revision: G6 compares against outputs/reports/corn/split_lock.json (frozen before training).
+
 See outputs/reports/final_benchmark_plan.md §6.4. A failed *blocking* gate means the result must
 not be used as-is (the plan's §9 scenarios say what to do); G3 is the thesis's own 95% target and
 is reported, never treated as a bug.
@@ -9,8 +11,8 @@ import math
 import os
 
 LN2 = math.log(2)
-SWEEP_REFERENCE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
-                               "outputs", "reports", "lr_sweep", "lr-0.0001", "performance_metrics.json")
+SPLIT_LOCK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
+                          "outputs", "reports", "corn", "split_lock.json")
 
 
 def _gate(passed, detail, blocking=True):
@@ -47,21 +49,25 @@ def training_gates(history, val_targets, max_epochs):
 
 
 def holdout_gates(y_true, y_pred, test_fingerprint, expected_fingerprint):
-    """G5 (both classes recalled) and G6 (same test set as the LR sweep)."""
+    """G5 (both classes recalled) and G6 (same test set as the split frozen before any training)."""
     recalls = []
     for c in (0, 1):
         idx = [i for i, t in enumerate(y_true) if t == c]
         recalls.append(sum(y_pred[i] == c for i in idx) / len(idx) if idx else float("nan"))
 
-    same_set = test_fingerprint == expected_fingerprint
-    detail = f"fingerprint {'matches' if same_set else 'DIFFERS'}"
-    if os.path.isfile(SWEEP_REFERENCE):
-        import json
-        with open(SWEEP_REFERENCE, encoding="utf-8") as f:
-            reference = json.load(f)["arrays"]["y_true"]["mobilenetv2"]
-        same_labels = list(y_true) == reference
-        same_set = same_set and same_labels
-        detail += f"; y_true {'matches' if same_labels else 'DIFFERS from'} the LR sweep"
+    if expected_fingerprint is None:
+        same_set, detail = False, "no split lock (run preprocessing --lock-split before training)"
+    else:
+        same_set = test_fingerprint == expected_fingerprint
+        detail = f"fingerprint {'matches' if same_set else 'DIFFERS from'} the split lock"
+        if os.path.isfile(SPLIT_LOCK):
+            import json
+            with open(SPLIT_LOCK, encoding="utf-8") as f:
+                reference = json.load(f).get("test_y_true")
+            if reference is not None:
+                same_labels = list(y_true) == reference
+                same_set = same_set and same_labels
+                detail += f"; y_true {'matches' if same_labels else 'DIFFERS from'} the lock"
 
     return {
         "G5_both_classes": _gate(min(recalls) >= 0.80,

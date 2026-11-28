@@ -1,8 +1,43 @@
 # Thesis-DS16
 
-Comparative study of three pre-trained CNNs (MobileNetV2, ResNet18, VGG16) for binary **healthy vs. diseased** classification of crop leaf images across **coconut**, **corn**, and **rice**. The project is split into three modules: pre-processing, training and evaluation, and statistical testing.
+Comparative study of three pre-trained CNNs (MobileNetV2, ResNet18, VGG16) for binary **healthy vs. diseased** classification of **corn (*Zea mays*) leaf images**. The project is split into three modules: pre-processing, training and evaluation, and statistical testing (with an error analysis).
 
-## Final results
+## Corn-only revision (Nov 2026)
+
+After the November 2026 defense the study was narrowed to corn: rice and coconut images were removed,
+and every result is re-run on the corn data alone (4,545 deduplicated images from two public sources:
+Acharya (Kaggle) and TARI (Zenodo)). Everything is re-done in the original order and under the same
+pre-fixed decision rules, so no hyperparameter is carried over from the three-crop data:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\run_corn_revision.ps1
+```
+
+| Step | Command (run by the script) | Output |
+| --- | --- | --- |
+| Manifest, cache, split lock | `build_manifest`, `build_cache`, `preprocessing --lock-split` | `datasets/manifest.csv`, `outputs/reports/corn/split_lock.json` |
+| LR sweep (config A, 1e-3 .. 1e-6) | `train_all --config A --lr X --tag corn-lr-X`, then `select_lr` | `outputs/reports/corn/lr_sweep/` |
+| Ablation (A, B, C) | `train_all --tag corn-abl-<cfg>-s<seed>`, then `compare_ablation --prefix corn-abl-` | `outputs/reports/corn/ablation/` |
+| Final benchmark | `evaluate --tag corn-final` (holdout, latency, CPU profile, CV, aggregate); seeds 43/44 | `outputs/runs/corn-final/` |
+| Statistics | `module3_statistics.run_all --tag corn-final` | `outputs/runs/corn-final/statistical_reports/` |
+| Error analysis | `module3_statistics.error_analysis --tag corn-final --model-checks` | `outputs/runs/corn-final/error_analysis/` |
+| Every manuscript table | `module3_statistics.thesis_tables --tag corn-final` | `outputs/runs/corn-final/thesis_tables.md` |
+
+The script is resumable (finished runs, folds and stages are skipped), and commits and pushes the
+results at the end (`-NoPush` to only commit). The three-crop results below are kept for the record.
+
+What changed in the code:
+
+* **Module 1:** only `datasets/corn/` is scanned; the manifest has a new `source` column. The split is
+  frozen once in `outputs/reports/corn/split_lock.json`, and gate G6 checks every result against it.
+* **Module 2:** `--lr` on `train_all` and `evaluate` (CV); `select_lr.py` applies the LR rule. The
+  holdout stage stores each test image's probability, and results per source dataset and per source
+  label (disease) replace the per-crop table.
+* **Module 3:** per-source / per-label tables in the report; new `error_analysis.py` (error types,
+  overlap between models, stability across seeds, calibration, near-duplicates, Grad-CAM of errors,
+  a decision threshold chosen on validation) and `thesis_tables.py`.
+
+## Three-crop results (superseded by the corn-only revision)
 
 The final benchmark (configuration C, run on an RTX 4070 Laptop GPU / Ryzen AI 9 HX 370) is on branch
 `exp/ablation`. Diseased is the positive class; test set = 2,471 images (503 healthy / 1,968 diseased).
@@ -100,12 +135,10 @@ turning it off cannot be undone without reinstalling Windows.
 
 ```text
 Thesis-DS16/
-├── datasets/                   # Input images (git-ignored), one subfolder per crop
-│   ├── coconut/
-│   ├── corn/
-│   ├── rice/
+├── datasets/                   # Input images (git-ignored)
+│   ├── corn/                   # Acharya (Kaggle) and TARI (Zenodo) corn leaf images
 │   ├── cache/                  # Preprocessed Resize+Blur images (built by build_cache.py)
-│   └── manifest.csv            # crop/disease_status/binary_label index, built by build_manifest.py
+│   └── manifest.csv            # crop/source/disease_status/binary_label index, built by build_manifest.py
 ├── src/
 │   ├── module1_preprocessing/
 │   │   ├── build_manifest.py   # Crawls datasets/, excludes augmented-derivative images, dedupes, writes manifest.csv
@@ -118,6 +151,7 @@ Thesis-DS16/
 │   │   ├── train_all.py        # Configs A/B/C, the shared training recipe, fine-tunes the three models
 │   │   ├── evaluate.py         # Holdout metrics, latency, k-fold CV and aggregation, in separate stages
 │   │   ├── gates.py            # Sanity gates G1-G6 run after training and holdout evaluation
+│   │   ├── select_lr.py        # Picks the learning rate from the sweep with a fixed rule (validation data only)
 │   │   ├── compare_ablation.py # Picks config A, B or C with the pre-registered rule (validation data only)
 │   │   └── run_utils.py        # Seeding, run folders, provenance, keep-awake, atomic JSON writes
 │   ├── module3_statistics/
@@ -126,7 +160,9 @@ Thesis-DS16/
 │   │   ├── non_parametric_tests.py # Friedman test + Nemenyi post-hoc
 │   │   ├── holdout_tests.py        # Exact McNemar between models (Holm), Wilson interval
 │   │   ├── correlation_tests.py    # Reformats evaluate.py's Pearson correlations
-│   │   └── run_all.py              # Orchestrator: branch logic, H01/H02 verdicts, ranking, report
+│   │   ├── run_all.py              # Orchestrator: branch logic, H01/H02 verdicts, ranking, report
+│   │   ├── error_analysis.py       # Which test images are misclassified and why (incl. Grad-CAM)
+│   │   └── thesis_tables.py        # Every manuscript table, generated from the run outputs
 │   ├── demo/                   # Defense demo (see src/demo/README.md)
 │   │   ├── app.py              # Offline Gradio GUI: single photo, batch, model comparison, model card
 │   │   ├── inference.py        # Loads checkpoints, preprocesses photos exactly like the evaluation
@@ -136,6 +172,7 @@ Thesis-DS16/
 │   │   └── onnx_predict.py     # Predictor that needs only numpy, Pillow and onnxruntime
 │   └── walkthrough/            # Chapter IV.C figures (see src/walkthrough/README.md)
 │       └── trace_pipeline.py   # Sample images through Modules 1-3, a figure + console screenshot per step
+├── scripts/run_corn_revision.ps1  # The whole corn-only re-run, in order (resumable)
 ├── saved_models/<tag>/         # Best weights per run, *.pth (git-ignored)
 └── outputs/
     ├── runs/<tag>/             # Everything one run produces (see below)
@@ -154,13 +191,15 @@ outputs/runs/<tag>/
 ├── train/<model>_history.json   # per-epoch loss/acc/LR, best epoch, stopped by, gates G1-G4
 ├── train/<model>_run.json       # recipe, seed, timing, provenance (commit, GPU, manifest/cache hashes)
 ├── train/<model>_convergence.png
-├── holdout/<model>.json         # test metrics, Wilson CI, per-crop table, predictions, gates G5-G6
+├── holdout/<model>.json         # test metrics, Wilson CI, per-source/per-label tables, per-image probabilities, gates G5-G6
 ├── latency/<model>.json         # two GPU latency passes (second in reverse model order)
 ├── cpu_profile/<model>.json     # FLOPs per image and two CPU latency passes (--cpu-profile)
 ├── cv_folds/<model>_fold<k>.json
 ├── confusion_matrices/
 ├── performance_metrics.json     # aggregated input for Module 3
-└── statistical_reports/         # Module 3 output
+├── statistical_reports/         # Module 3 output
+├── error_analysis/              # error_analysis.md, errors.csv, galleries, Grad-CAM, calibration
+└── thesis_tables.md             # every manuscript table for this run
 ```
 
 ## Pipeline
@@ -178,16 +217,21 @@ seeing results) is in [outputs/reports/final_benchmark_plan.md](outputs/reports/
 python -m src.module1_preprocessing.build_manifest
 ```
 
-Crawls `datasets/{coconut,corn,rice}/`, skips any path containing an
-augmented-derivative folder (e.g. `Augmented Dataset/`, `After Augmentation/`,
-anything with "aug" in the name) so near-duplicate images can't leak across
-train/val/test splits, deduplicates by content hash, and writes
-`datasets/manifest.csv` with columns `file_path, crop, disease_status,
-binary_label` (0 = healthy, 1 = diseased). Prints per-crop and healthy/diseased
-counts. The label taxonomy is **not** unified across the merged source
-datasets (e.g. rice has both `Rice`/`rice` and `Tungro`/`Rice Tungro` as
-separate raw labels) — `disease_status` records the raw source folder name
-as-is; review it before relying on anything beyond the binary label.
+Crawls `datasets/corn/`, skips any path containing an augmented-derivative folder (anything with
+"aug" in the name) so near-duplicate images can't leak across train/val/test splits, deduplicates
+by content hash, and writes `datasets/manifest.csv` with columns `file_path, crop, source,
+disease_status, binary_label` (0 = healthy, 1 = diseased). `source` is the dataset an image came
+from (Acharya (Kaggle) or TARI (Zenodo)); `disease_status` records the raw source folder name as-is
+(e.g. `Infected`, `ZEAMX Maize lethal necrosis`). Prints counts per source and label.
+
+**Then freeze the split** (once, before any training):
+
+```bash
+python -m src.module1_preprocessing.preprocessing --lock-split
+```
+
+Writes `outputs/reports/corn/split_lock.json` (manifest hash, split indices, test fingerprint and
+labels). Gate G6 checks every holdout evaluation against it.
 
 **Then build the image cache** (one-time, about 2 minutes; recommended):
 
@@ -214,15 +258,14 @@ Validation, test and cross-validation held-out images never get step 3.
 
 `ManifestDataset` reads `datasets/manifest.csv` and exposes the same `.classes`
 (`["healthy", "diseased"]`) / `.targets` interface as `ImageFolder`. The data is split 80% train /
-10% validation / 10% test with seed 42 — **exactly the split used by the LR sweep**: the 2,471-image
-test set is checked against a stored fingerprint on every evaluation (gate G6). Loaders use batch
+10% validation / 10% test with seed 42 — the same split for every run; the test set is checked
+against the split lock on every evaluation (gate G6). Loaders use batch
 size 32 and `min(8, CPUs)` workers (override with `THESIS_NUM_WORKERS`).
 
 `python -m src.module1_preprocessing.preprocessing` prints the image source, split sizes, the
 fingerprint check, the class weights and an augmented sample batch.
 
-**Class imbalance:** the dataset is heavily skewed toward diseased images
-(coconut especially, ~99% diseased). `compute_class_weights()` computes
+**Class imbalance:** about 45% of the corn images are healthy and 55% diseased. `compute_class_weights()` computes
 inverse-frequency weights from the **training split only** and exposes them as
 `class_weights`; `train_all.py` and `evaluate.py`'s cross-validation both pass
 these into `nn.CrossEntropyLoss(weight=...)` so the minority (healthy) class
@@ -230,7 +273,7 @@ isn't drowned out, without duplicating or dropping any images.
 
 ### Module 2: Training and evaluation
 
-**Training configurations** (the learning rate 1e-4 was chosen on validation loss from the 1e-3 to
+**Training configurations** (shown at the three-crop rate; the corn revision passes the rate `select_lr.py` chooses with `--lr`. The learning rate 1e-4 was chosen on validation loss from the 1e-3 to
 1e-6 sweep, see [learning_rate_comparison.md](outputs/reports/learning_rate_comparison.md)):
 
 | Config | Optimizer | LR schedule | Training augmentation |
@@ -312,7 +355,7 @@ python -m src.module2_training.evaluate --tag final --config C --aggregate \
 
 What it computes:
 
-* **Holdout** (the 10% test split): accuracy with its 95% Wilson interval, macro precision/recall/F1/specificity, confusion matrices, a **per-crop table with counts** (coconut has only 10 healthy test images), and gates G5 (both classes recalled ≥ 80%) and G6 (same test set as the sweep).
+* **Holdout** (the 10% test split): accuracy with its 95% Wilson interval, macro precision/recall/F1/specificity, confusion matrices, **tables per source dataset and per source label with counts and Wilson intervals** (TARI has only a few healthy test images), each test image's probability (for the error analysis), and gates G5 (both classes recalled ≥ 80%) and G6 (same test set as the split lock).
 * **Latency**: parameter count, checkpoint size and batch-size-1 GPU latency for all models back to back, then again in reverse order. A model whose mean moves by more than one standard deviation between the passes is flagged as unstable; re-measure under new tags and pass them to `--latency-repeat-tags`.
 * **CPU profile** (`--cpu-profile`): FLOPs for one 224x224 image (`torch.utils.flop_counter`; a multiply-add counts as 2, so MACs = FLOPs / 2) and batch-size-1 CPU latency with a fixed thread count, using the same two-pass protocol.
 * **Cross-validation**: stratified 5-fold CV on the full dataset, retraining each model per fold with the chosen config (augmentation on the fold's training images only) and per-fold class weights. Each fold is saved as soon as it finishes; re-running the same command skips finished folds.
@@ -339,7 +382,7 @@ For each of `cv_accuracy`, `cv_f1`, `latency_ms` and (when measured) `cpu_latenc
 
 This module only reads the JSON file — it doesn't import torch or touch the dataset, so it can run on its own once `performance_metrics.json` exists.
 
-Outputs: `statistical_reports/report.md` (verdicts, ranking, holdout across seeds, per-metric tests, McNemar, per-crop table, holdout gates, correlations) and `statistical_reports/results.json` (the same as structured JSON).
+Outputs: `statistical_reports/report.md` (verdicts, ranking, holdout across seeds, per-metric tests, McNemar, per-source and per-label tables, holdout gates, correlations) and `statistical_reports/results.json` (the same as structured JSON).
 
 ## Demo (thesis defense)
 

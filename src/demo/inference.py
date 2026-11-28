@@ -14,8 +14,18 @@ from src.module1_preprocessing.transforms import base_pipeline, eval_transform, 
 from src.module2_training.models import CLASS_NAMES, MODEL_BUILDERS
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-# The final configuration's seed-42 models: the ones behind every Chapter IV holdout number.
-DEFAULT_CHECKPOINT_TAG = "abl-C-s42"
+# The final configuration's seed-42 models: the ones behind every Chapter IV holdout number. In the
+# corn-only revision that is corn-abl-<winner>-s42, where the winner comes from the ablation decision.
+def _final_checkpoint_tag():
+    import json
+    decision = os.path.join(REPO_ROOT, "outputs", "reports", "corn", "ablation", "decision.json")
+    if os.path.isfile(decision):
+        with open(decision, encoding="utf-8") as f:
+            return f"corn-abl-{json.load(f)['winner']}-s42"
+    return "corn-abl-C-s42"
+
+
+DEFAULT_CHECKPOINT_TAG = _final_checkpoint_tag()
 DEFAULT_THREADS = 4  # Same as the thesis CPU-latency protocol (plan D7).
 DISEASED = CLASS_NAMES.index("diseased")
 

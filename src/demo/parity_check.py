@@ -72,7 +72,7 @@ def main(checkpoint_tag, holdout_tag, out_tag, device, batch_size):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Check the demo against the thesis holdout predictions.")
     parser.add_argument("--checkpoint-tag", default=DEFAULT_CHECKPOINT_TAG)
-    parser.add_argument("--holdout-tag", default="final", help="Run whose holdout/<model>.json to compare against.")
+    parser.add_argument("--holdout-tag", default="corn-final", help="Run whose holdout/<model>.json to compare against.")
     parser.add_argument("--out-tag", default="demo-parity")
     parser.add_argument("--device", default="cpu", help="cpu (as the GUI runs) or cuda.")
     parser.add_argument("--batch-size", type=int, default=16)

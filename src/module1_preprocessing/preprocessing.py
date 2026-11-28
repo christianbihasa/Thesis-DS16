@@ -32,9 +32,22 @@ CACHE_META_PATH = os.path.join(DATASETS_ROOT, "cache", "images_224_blur1.5.json"
 SPLIT_SEED = 42
 BATCH_SIZE = 32
 
-# The seed-42 test split every result is compared on (2,471 images: 503 healthy / 1,968 diseased).
-# SHA-256 of the comma-joined test indices; gates.py G6 checks every evaluation against it.
-EXPECTED_TEST_FINGERPRINT = "ad6aa0ecfb81ba3a6544fed5dd1bf6b0e0c79dbb46ff9a125f5ee74f4c3ca316"
+# The seed-42 test split every result is compared on. It is frozen once, right after the corn-only
+# manifest is built and before any training, by `python -m src.module1_preprocessing.preprocessing
+# --lock-split`, which writes the manifest hash, split sizes and the SHA-256 of the comma-joined
+# test indices to SPLIT_LOCK_PATH. gates.py G6 checks every holdout evaluation against it.
+SPLIT_LOCK_PATH = os.path.join(REPO_ROOT, "outputs", "reports", "corn", "split_lock.json")
+
+
+def read_split_lock(path=SPLIT_LOCK_PATH):
+    if not os.path.isfile(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+_lock = read_split_lock()
+EXPECTED_TEST_FINGERPRINT = _lock["test_fingerprint"] if _lock else None
 
 
 def sha256_file(path, chunk_size=1024 * 1024):
@@ -93,13 +106,19 @@ class ManifestDataset(Dataset):
         self.datasets_root = datasets_root
         self.transform = transform
         self.samples = []  # list of (abs_path, binary_label)
+        self.file_paths = []  # manifest-relative paths (datasets/<file_path>)
         self.crops = []
+        self.sources = []  # source dataset of each image (build_manifest.SOURCE_BY_FOLDER)
+        self.disease_statuses = []  # raw source label (e.g. "Healthy", "Infected", "ZEAMX ...")
 
         with open(manifest_path, newline="", encoding="utf-8") as f:
             for row in csv.DictReader(f):
                 abs_path = os.path.join(datasets_root, row["file_path"])
                 self.samples.append((abs_path, int(row["binary_label"])))
+                self.file_paths.append(row["file_path"])
                 self.crops.append(row["crop"])
+                self.sources.append(row.get("source") or row["crop"])
+                self.disease_statuses.append(row["disease_status"])
 
         self.targets = [label for _, label in self.samples]
 
@@ -137,8 +156,8 @@ def compute_class_weights(targets, num_classes=len(ManifestDataset.classes)):
     weight_c = n_samples / (n_classes * count_c). Pass the TRAINING split's
     targets only (not the full dataset) to avoid weighting on val/test
     composition. Used with nn.CrossEntropyLoss(weight=...) to counteract
-    class imbalance (e.g. coconut is ~99% diseased / ~1% healthy) without
-    duplicating or dropping any images.
+    class imbalance (corn is ~45% healthy / ~55% diseased; the minority healthy class gets the
+    larger weight) without duplicating or dropping any images.
     """
     counts = torch.zeros(num_classes, dtype=torch.float)
     for t in targets:
@@ -149,8 +168,8 @@ def compute_class_weights(targets, num_classes=len(ManifestDataset.classes)):
 
 
 def split_indices(n, seed=SPLIT_SEED):
-    """80/10/10 random split. Depends only on n and the seed, so it reproduces the exact
-    split the LR sweep used (random_split over the dataset with the same generator)."""
+    """80/10/10 random split. Depends only on n and the seed, so every run (LR sweep, ablation,
+    final benchmark) gets exactly the same split (random_split with the same generator)."""
     train_size = int(0.8 * n)
     val_size = int(0.1 * n)
     test_size = n - train_size - val_size
@@ -202,7 +221,7 @@ def make_loader(dataset, shuffle, num_workers=None, batch_size=BATCH_SIZE):
 full_dataset = ManifestDataset(transform=eval_transform)
 train_augmented_dataset = ManifestDataset(transform=train_augment_transform)
 
-# 5. Split Dataset (80% train / 10% validation / 10% test, seed 42 -- unchanged from the LR sweep).
+# 5. Split Dataset (80% train / 10% validation / 10% test, seed 42 -- frozen in split_lock.json).
 train_indices, val_indices, test_indices = split_indices(len(full_dataset))
 test_fingerprint = fingerprint(test_indices)
 
@@ -229,7 +248,48 @@ def build_loaders(augment=False, num_workers=None, batch_size=BATCH_SIZE):
     )
 
 
+def lock_split(path=SPLIT_LOCK_PATH, force=False):
+    """Freezes the split once, before any training (G6 then checks every evaluation against it)."""
+    test_targets = [full_dataset.targets[i] for i in test_indices]
+    lock = {
+        "manifest_sha256": sha256_file(MANIFEST_PATH),
+        "n_images": len(full_dataset),
+        "split_seed": SPLIT_SEED,
+        "sizes": {"train": len(train_indices), "val": len(val_indices), "test": len(test_indices)},
+        "test_healthy": test_targets.count(0),
+        "test_diseased": test_targets.count(1),
+        "test_fingerprint": test_fingerprint,
+        "test_y_true": test_targets,
+        # Manifest row indices of each split (used by the error analysis' near-duplicate check).
+        "train_indices": train_indices,
+        "val_indices": val_indices,
+        "test_indices": test_indices,
+    }
+    existing = read_split_lock(path)
+    if existing and not force:
+        same = all(existing.get(k) == lock[k] for k in ("manifest_sha256", "test_fingerprint"))
+        print(f"Split already locked at {path}: {'matches' if same else 'DIFFERS from'} the current manifest/split.")
+        if not same:
+            raise SystemExit("Refusing to overwrite a different split lock (use --force only if no run used it).")
+        return existing
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(lock, f, indent=2)
+    print(f"Split locked: {path}")
+    return lock
+
+
 if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Check the Module 1 pipeline, or freeze the split.")
+    parser.add_argument("--lock-split", action="store_true", help="Write the split lock used by gate G6.")
+    parser.add_argument("--force", action="store_true", help="With --lock-split: overwrite a different lock.")
+    cli = parser.parse_args()
+    if cli.lock_split:
+        lock_split(force=cli.force)
+        raise SystemExit(0)
+
     # 7. Verify the Pipeline
     # Guarded behind __main__: DataLoader workers use the "spawn" start method on Windows, which
     # re-imports this module in every worker process.
@@ -239,7 +299,12 @@ if __name__ == "__main__":
     print(f"Split sizes (train/val/test): {len(train_indices)}/{len(val_indices)}/{len(test_indices)}")
     test_targets = [full_dataset.targets[i] for i in test_indices]
     print(f"Test set: {test_targets.count(0)} healthy / {test_targets.count(1)} diseased")
-    print("Test fingerprint matches the LR sweep:", test_fingerprint == EXPECTED_TEST_FINGERPRINT)
+    print("Test fingerprint matches the split lock:",
+          "no lock yet (run --lock-split)" if EXPECTED_TEST_FINGERPRINT is None
+          else test_fingerprint == EXPECTED_TEST_FINGERPRINT)
+    for source in sorted(set(full_dataset.sources)):
+        t = [full_dataset.targets[i] for i in test_indices if full_dataset.sources[i] == source]
+        print(f"  test {source:<18} {len(t):>4} images ({t.count(0)} healthy / {t.count(1)} diseased)")
     print("Class weights (train split):", class_weights.tolist())
 
     train_loader, _, _ = build_loaders(augment=True)

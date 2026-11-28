@@ -14,7 +14,7 @@ Pipeline per metric (cv_accuracy, cv_f1, latency_ms):
                                 |-not normal-> Friedman (non_parametric_tests) --significant--> Nemenyi
 Plus: exact McNemar between models on the holdout set (holdout_tests, Holm-corrected),
 Pearson correlations (correlation_tests, reformats evaluate.py's output), explicit H01/H02
-verdicts with the Wilson interval and CV mean, per-crop results and a model ranking table.
+verdicts with the Wilson interval and CV mean, per-source / per-disease results and a model ranking table.
 """
 
 import argparse
@@ -362,20 +362,27 @@ def render_markdown(payload, metric_results, correlation_rows, h01, h02, ranking
             )
     lines.append("")
 
-    per_crop = {m: e["per_crop"] for m, e in payload["models"].items() if e.get("per_crop")}
-    if per_crop:
-        lines.append("## Holdout Results per Crop")
+    per_subgroup = {m: e["per_subgroup"] for m, e in payload["models"].items() if e.get("per_subgroup")}
+    for kind, title, col in (("by_source", "Holdout Results per Source Dataset", "Source"),
+                             ("by_label", "Holdout Results per Source Label (disease)", "Source | label")):
+        if not per_subgroup:
+            break
+        lines.append(f"## {title}")
         lines.append("")
-        lines.append("Counts are shown because some cells are tiny (e.g. healthy coconut); treat those as inconclusive.")
+        lines.append("Counts are shown because some cells are small (e.g. TARI healthy leaves); "
+                     "a rate on a handful of images is inconclusive, so read it with its n and Wilson interval.")
         lines.append("")
-        lines.append("| Model | Crop | n (healthy / diseased) | Accuracy | Healthy recall | Diseased recall |")
-        lines.append("|---|---|---|---|---|---|")
-        for model, crops in per_crop.items():
-            for crop, r in crops.items():
+        lines.append(f"| Model | {col} | n (healthy / diseased) | Errors | Accuracy [95% Wilson CI] | "
+                     "Healthy recall | Diseased recall |")
+        lines.append("|---|---|---|---|---|---|---|")
+        for model, groups in per_subgroup.items():
+            for group, r in groups[kind].items():
                 hr = "n/a" if r["healthy_recall"] is None else f"{r['healthy_recall']:.4f}"
                 dr = "n/a" if r["diseased_recall"] is None else f"{r['diseased_recall']:.4f}"
-                lines.append(f"| {model} | {crop} | {r['n']} ({r['n_healthy']} / {r['n_diseased']}) | "
-                             f"{r['accuracy']:.4f} | {hr} (n={r['n_healthy']}) | {dr} |")
+                ci = r["accuracy_wilson_ci"]
+                lines.append(f"| {model} | {group} | {r['n']} ({r['n_healthy']} / {r['n_diseased']}) | "
+                             f"{r['errors']} | {r['accuracy']:.4f} [{ci['low']:.4f}, {ci['high']:.4f}] | "
+                             f"{hr} | {dr} |")
         lines.append("")
 
     gate_rows = [(m, g, r) for m, e in payload["models"].items() for g, r in e.get("gates", {}).items()]

@@ -1,35 +1,27 @@
-"""Builds datasets/manifest.csv from the raw, messily-organized dataset trees.
+"""Builds datasets/manifest.csv from the raw dataset trees.
 
-Multiple source datasets were merged under datasets/{coconut,corn,rice}/, each
-with its own folder conventions. Several of them ship pre-augmented copies of
-their own source images alongside the originals (e.g. "Original Dataset" next
-to "Augmented Dataset/.../After Augmentation"), which would leak near-duplicate
-images across train/val/test splits if fed to ImageFolder directly. This
-script:
+Corn-only revision (Nov 2026): the study now uses Zea mays (corn) leaf images only, so only
+datasets/corn/ is scanned. Two public sources were merged there, each with its own folder
+conventions:
 
-1. Walks each crop's raw tree, skipping any augmented-derivative subtree
-   (any path component containing "aug", case-insensitive) and the
-   `rice/archive/` YOLO-format subtree (bounding-box labels, not disease
-   folders -- not usable here).
-2. Assigns a disease_status label per image using the nearest non-generic
-   ancestor folder name (skipping wrapper folders like "orginal",
-   "Original Dataset", "zip", duplicate-nested crop dataset names, etc.).
-3. Deduplicates by content hash (SHA-256) across the whole candidate set
-   (not just within one crop), so an exact-duplicate image is kept exactly
-   once no matter which sub-dataset(s) it came from. Size-bucketing first
-   avoids hashing files that can't possibly collide (unique file size implies
-   unique content). If a duplicate spans two different crop labels, that is
-   printed as a warning (likely a labeling error upstream) rather than
-   silently resolved.
+  * "Corn Disease detection"   -- Acharya (2020), Kaggle "Corn Leaf Infection Dataset"
+                                   (folders Healthy corn / Infected)
+  * "ZEAMX ..." folders        -- Tanzania Agricultural Research Institution (TARI, 2025), Zenodo
+                                   (healthy leaves, maize lethal necrosis, maize streak virus,
+                                   Exserohilum turcicum / northern leaf blight)
 
-Label taxonomy across the merged datasets is not fully consistent (e.g. one
-rice sub-dataset has a class literally named "Rice" alongside "Tungro" /
-"Rice Blast" / etc.). This script does NOT attempt to normalize disease
-names into a unified taxonomy -- it records what the source folder said.
-Review the printed "unique disease_status labels per crop" section and the
-manifest before using it to train, since a semantically unified label set is
-a judgment call about the underlying biology/taxonomy, not something a path
-heuristic can be trusted to get right on its own.
+This script:
+
+1. Walks the corn tree, skipping any augmented-derivative subtree (any path component containing
+   "aug", case-insensitive), so near-copies of the same photo cannot leak across splits.
+2. Assigns a disease_status label per image using the nearest non-generic ancestor folder name,
+   and records which source dataset the image came from (`source` column) -- used for the
+   per-source / per-disease results and the error analysis (a model can learn a source's
+   photographic style instead of the disease).
+3. Deduplicates by content hash (SHA-256), so an exact-duplicate image is kept exactly once.
+   Size-bucketing first avoids hashing files that can't possibly collide.
+
+Label taxonomy is recorded as the source folder says; it is not unified across sources.
 """
 
 import csv
@@ -40,7 +32,25 @@ from collections import defaultdict
 DATASETS_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "datasets")
 MANIFEST_PATH = os.path.join(DATASETS_ROOT, "manifest.csv")
 
-CROPS = ("coconut", "corn", "rice")
+CROPS = ("corn",)
+
+# Top-level folder under datasets/corn/ -> short source name used in tables and the error analysis.
+# Any folder not listed falls back to its own name, so a new source is never silently merged.
+SOURCE_BY_FOLDER = {
+    "Corn Disease detection": "Acharya (Kaggle)",
+}
+SOURCE_PREFIXES = (("ZEAMX", "TARI (Zenodo)"),)
+
+
+def source_of(rel_parts):
+    """Short name of the source dataset an image came from, from its top-level folder."""
+    top = rel_parts[0] if rel_parts else ""
+    if top in SOURCE_BY_FOLDER:
+        return SOURCE_BY_FOLDER[top]
+    for prefix, name in SOURCE_PREFIXES:
+        if top.startswith(prefix):
+            return name
+    return top or "unknown"
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff")
 
 # Wrapper folder names that are never themselves a disease label -- the walk
@@ -52,9 +62,7 @@ GENERIC_TOKENS = {
 }
 
 # Top-level subtrees to skip entirely per crop (not disease-folder-labeled).
-EXCLUDED_SUBTREES = {
-    "rice": {"archive"},  # YOLO detection format (images/train|valid|test), no disease folders.
-}
+EXCLUDED_SUBTREES = {}
 
 
 def is_augmented_path(rel_parts):
@@ -114,6 +122,7 @@ def collect_candidates(crop):
                 "file_path": rel_path,
                 "abs_path": abs_path,
                 "crop": crop,
+                "source": source_of(rel_parts),
                 "disease_status": "Healthy" if is_healthy else label,
                 "binary_label": 0 if is_healthy else 1,
                 "size": os.path.getsize(abs_path),
@@ -195,9 +204,10 @@ def main():
     os.makedirs(DATASETS_ROOT, exist_ok=True)
     with open(MANIFEST_PATH, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
-        writer.writerow(["file_path", "crop", "disease_status", "binary_label"])
+        writer.writerow(["file_path", "crop", "source", "disease_status", "binary_label"])
         for row in kept:
-            writer.writerow([row["file_path"], row["crop"], row["disease_status"], row["binary_label"]])
+            writer.writerow([row["file_path"], row["crop"], row["source"], row["disease_status"],
+                             row["binary_label"]])
 
     # --- Summary ---
     print(f"\n{'=' * 60}\nMANIFEST SUMMARY\n{'=' * 60}")
@@ -222,11 +232,12 @@ def main():
         print(f"\nOverall: {total_healthy} healthy | {total_diseased} diseased "
               f"({total_healthy / len(kept):.1%} healthy / {total_diseased / len(kept):.1%} diseased)")
 
-    print("\nUnique disease_status labels per crop (review before training -- "
-          "taxonomy is not unified across merged sub-datasets):")
-    for crop in CROPS:
-        labels = sorted({r["disease_status"] for r in kept_by_crop[crop]})
-        print(f"  {crop} ({len(labels)} labels): {labels}")
+    print("\nPer source and label (review before training -- taxonomy is not unified across sources):")
+    by_source_label = defaultdict(int)
+    for r in kept:
+        by_source_label[(r["source"], r["disease_status"], r["binary_label"])] += 1
+    for (source, status, label), n in sorted(by_source_label.items()):
+        print(f"  {source:<18} {status:<42} {'healthy' if label == 0 else 'diseased':<9} {n:>5}")
 
 
 if __name__ == "__main__":

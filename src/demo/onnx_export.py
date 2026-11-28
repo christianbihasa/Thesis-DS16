@@ -174,7 +174,7 @@ def latency_only(checkpoint_tag, holdout_tag, out_tag, threads, warmup, runs):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Export the evaluated models to ONNX and verify the export.")
     parser.add_argument("--checkpoint-tag", default=DEFAULT_CHECKPOINT_TAG)
-    parser.add_argument("--holdout-tag", default="final")
+    parser.add_argument("--holdout-tag", default="corn-final")
     parser.add_argument("--out-tag", default="onnx")
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--latency-warmup", type=int, default=50)
