@@ -9,15 +9,15 @@ reads datasets/, saved_models/ and outputs/runs/; it writes to outputs/walkthrou
 
 What is run live and what is read from the saved benchmark:
 
-  LIVE   M1  deduplication of all 24,838 candidate images (reproduces manifest.csv), binary labeling,
+  LIVE   M1  deduplication of every candidate corn image (reproduces manifest.csv), binary labeling,
              resize, Gaussian blur, normalization, 80/10/10 split and stratified 5-fold split
-  LIVE   M2  training augmentation; a short fine-tuning run (config C recipe, small subset, a few
+  LIVE   M2  training augmentation; a short fine-tuning run (the chosen recipe, small subset, a few
              epochs) to show the training loop working; gates G1-G4 recomputed from the saved training
              histories; parameters, file size and FLOPs of the seed-42 checkpoints; the holdout test
              re-run with those checkpoints (predictions compared with the saved ones), gates G5-G6
-  SAVED  M2  the full 25-epoch training runs (seeds 42/43/44), the 15 cross-validation fold runs and
+  SAVED  M2  the full training runs (seeds 42/43/44), the 15 cross-validation fold runs and
              the full latency measurement -- these took hours and are shown from their logs
-  LIVE   M3  the whole statistics module re-run on outputs/runs/final/performance_metrics.json; the
+  LIVE   M3  the whole statistics module re-run on outputs/runs/corn-final/performance_metrics.json; the
              result is compared with the saved Module 3 results
 
 Every "[CHECK]" line compares a live result with the saved one. The last step lists them all.
@@ -49,13 +49,36 @@ REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, REPO_ROOT)
 
 RUNS_DIR = os.path.join(REPO_ROOT, "outputs", "runs")
-FINAL_DIR = os.path.join(RUNS_DIR, "final")
-CHECKPOINT_TAG = "abl-C-s42"           # seed-42 configuration-C checkpoints behind every holdout number
-SEED_RUNS = {42: "abl-C-s42", 43: "abl-C-s43", 44: "final-s44"}
-CROP_ORDER = ("rice", "corn", "coconut")
+FINAL_DIR = os.path.join(RUNS_DIR, "corn-final")
+REPORTS_DIR = os.path.join(REPO_ROOT, "outputs", "reports", "corn")
+# Corn-only revision: the images are grouped by source dataset (the two corn datasets) where the
+# three-crop version grouped them by crop.
+GROUP_ORDER = ("Acharya (Kaggle)", "TARI (Zenodo)")
+GROUP_SHORT = {"Acharya (Kaggle)": "Acharya", "TARI (Zenodo)": "TARI"}
 CLASS_COLORS = {0: "#2e7d32", 1: "#c62828"}
 MODELS = ("mobilenetv2", "resnet18", "vgg16")
 PRETTY = {"mobilenetv2": "MobileNetV2", "resnet18": "ResNet18", "vgg16": "VGG16"}
+
+
+def _decision(name, key):
+    path = os.path.join(REPORTS_DIR, name, "decision.json")
+    if not os.path.isfile(path):
+        sys.exit(f"{os.path.relpath(path, REPO_ROOT)} not found: run scripts/run_corn_revision.ps1 first")
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)[key]
+
+
+def _trained(tag):
+    return all(os.path.isfile(os.path.join(RUNS_DIR, tag, "train", f"{m}_history.json")) for m in MODELS)
+
+
+# The decisions of the LR sweep and the ablation, read from the run (scripts/run_corn_revision.ps1).
+CONFIG = _decision("ablation", "winner")
+LR = float(_decision("lr_sweep", "learning_rate"))
+CHECKPOINT_TAG = f"corn-abl-{CONFIG}-s42"   # seed-42 checkpoints behind every holdout number
+# Same rule as the run script: reuse the ablation run of a seed if it exists, otherwise its own run.
+SEED_RUNS = {42: CHECKPOINT_TAG, **{s: (f"corn-abl-{CONFIG}-s{s}" if _trained(f"corn-abl-{CONFIG}-s{s}")
+                                        else f"corn-final-train-s{s}") for s in (43, 44)}}
 
 
 # ---------------------------------------------------------------------------
@@ -257,11 +280,9 @@ def short_path(rel_path, keep=3):
     return ("…/" if len(parts) > keep else "") + "/".join(parts[-keep:])
 
 
-TRIO_IDS = (2, 4, 5)   # one image per crop for the pre-processing figures: rice and corn diseased, coconut healthy
-
-
 def trio(ctx):
-    return [s for s in ctx["samples"] if s["id"] in TRIO_IDS]
+    """The images shown in the pre-processing figures: all four samples (two per source)."""
+    return ctx["samples"]
 
 
 def display_tensor(t):
@@ -280,40 +301,40 @@ def m1_input(rec, ctx):
 
     with rec.step("M1.0", "Input: raw RGB leaf images from the public datasets",
                   "Sample test input data is in the form of a dataset consisting of RGB images of healthy and "
-                  "diseased leaves of O. sativa, Z. mays, and C. nucifera."):
-        candidates, by_crop = [], {}
+                  "diseased leaves of Z. mays from two public datasets."):
+        candidates = []
         for crop in bm.CROPS:
             found, _ = bm.collect_candidates(crop)
-            by_crop[crop] = found
             candidates.extend(found)
         ctx["candidates"] = candidates
-        print("Raw image files found under datasets/<crop>/ (pre-augmented copies and the YOLO subtree excluded):")
-        for crop in CROP_ORDER:
-            print(f"  {crop:<8} {len(by_crop[crop]):>6,} images")
-        print(f"  {'total':<8} {len(candidates):>6,} images\n")
+        by_source = Counter(c["source"] for c in candidates)
+        print("Raw image files found under datasets/corn/ (pre-augmented copies excluded), per source dataset:")
+        for g in GROUP_ORDER:
+            print(f"  {g:<18} {by_source[g]:>6,} images")
+        print(f"  {'total':<18} {len(candidates):>6,} images\n")
 
-        print("Sample followed through every step (one healthy and one diseased leaf per crop, picked at random")
-        print("with seed 42 from the test split, so the models never saw them during training):")
-        print(f"  {'#':<2} {'crop':<8} {'source folder (raw label)':<34} {'size (px)':<11} {'mode':<5} file")
+        print("Sample followed through every step (one healthy and one diseased leaf per source dataset, picked")
+        print("at random with seed 42 from the test split, so the models never saw them during training):")
+        print(f"  {'#':<2} {'source':<8} {'source folder (raw label)':<34} {'size (px)':<11} {'mode':<5} file")
         for s in ctx["samples"]:
             img = load_rgb(s["path"])
             from PIL import Image
             with Image.open(s["path"]) as original:
                 s["raw_mode"], s["raw_size"] = original.mode, original.size
             s["raw"] = img
-            print(f"  {s['id']:<2} {s['crop']:<8} {s['folder_label'][:33]:<34} "
+            print(f"  {s['id']:<2} {s['group']:<8} {s['folder_label'][:33]:<34} "
                   f"{s['raw_size'][0]}x{s['raw_size'][1]:<6} {s['raw_mode']:<5} {short_path(s['rel'], 2)}")
 
-        fig, axes = page_fig(5.0, 2, 3)
+        fig, axes = page_fig(5.6, 2, len(GROUP_ORDER))
         for s in ctx["samples"]:
             ax = axes[s["row"]][s["col"]]
-            image_ax(ax, s["raw"], title=f"#{s['id']} {s['crop']}",
+            image_ax(ax, s["raw"], title=f"#{s['id']} {s['source']}",
                      below=f"folder \"{s['folder_label'][:28]}\"\n{s['raw_size'][0]} x {s['raw_size'][1]} px")
         for row, label in enumerate(("healthy", "diseased")):
             axes[row][0].set_ylabel(label, fontsize=8.5, labelpad=6)
         rec.figure(fig, "raw_input_samples",
-                   "Sample test input: raw RGB leaf images of O. sativa (rice), Z. mays (corn) and C. nucifera "
-                   "(coconut), one healthy and one diseased per crop, taken from the test split")
+                   "Sample test input: raw RGB corn (Z. mays) leaf images, one healthy and one diseased from each "
+                   "source dataset, taken from the test split")
 
 
 def m1_dedup(rec, ctx):
@@ -331,7 +352,7 @@ def m1_dedup(rec, ctx):
 
         bm.hash_file = recording_hash_file  # dedupe_global looks hash_file up at call time
         try:
-            kept, removed_per_crop, collisions = bm.dedupe_global(ctx["candidates"])
+            kept, _, _ = bm.dedupe_global(ctx["candidates"])
         finally:
             bm.hash_file = original_hash_file
 
@@ -345,12 +366,14 @@ def m1_dedup(rec, ctx):
         print(f"Files sharing a byte size with another file (only these can be duplicates, so only these are "
               f"hashed): {len(hashes):,}")
         print(f"Groups of byte-identical files (same SHA-256): {len(dup_groups)}")
+        kept_paths = {k["abs_path"] for k in kept}
+        removed_by_source = Counter(c["source"] for c in ctx["candidates"] if c["abs_path"] not in kept_paths)
+        removed = len(ctx["candidates"]) - len(kept)
         print("Exact duplicates removed (first copy kept):")
-        for crop in CROP_ORDER:
-            print(f"  {crop:<8} {removed_per_crop.get(crop, 0):>4}")
-        removed = sum(removed_per_crop.values())
-        print(f"  {'total':<8} {removed:>4}")
-        print(f"Images remaining: {len(kept):,}   cross-crop collisions: {len(collisions)}")
+        for g in GROUP_ORDER:
+            print(f"  {g:<18} {removed_by_source[g]:>4}")
+        print(f"  {'total':<18} {removed:>4}")
+        print(f"Images remaining: {len(kept):,}")
         mixed = [g for g in dup_groups if len({m["disease_status"] for m in g}) > 1]
         mixed_binary = [g for g in mixed if len({m["binary_label"] for m in g}) > 1]
         print(f"[NOTE] {len(mixed)} of the {len(dup_groups)} groups had copies filed under different source labels; "
@@ -361,10 +384,12 @@ def m1_dedup(rec, ctx):
 
         print("Example duplicate groups:")
         examples = []
-        for crop in CROP_ORDER:
-            group = next((g for g in dup_groups if g[0]["crop"] == crop and g not in mixed), None)
+        for source in GROUP_ORDER:
+            group = next((g for g in dup_groups if g[0]["source"] == source and g not in mixed), None)
             if group:
                 examples.append(group)
+        if not examples:   # no same-label duplicate: show the mixed-label ones instead
+            examples = dup_groups[:2]
         for g in examples:
             print(f"  sha256 {hashes[g[0]['abs_path']][:16]}…  ({g[0]['size']:,} bytes)")
             print(f"     KEPT    {g[0]['file_path']}")
@@ -376,8 +401,9 @@ def m1_dedup(rec, ctx):
         ctx["manifest"] = manifest
         ctx["kept"] = kept
         print()
-        rec.check("135 duplicates removed, 24,703 images remain (thesis IV.B)",
-                  removed == 135 and len(kept) == 24703, f"{removed} removed, {len(kept):,} remain")
+        ctx["n_removed"] = removed
+        rec.check("number of images left equals the rows of datasets/manifest.csv (Table III.1)",
+                  len(kept) == len(manifest), f"{removed} removed, {len(kept):,} remain")
         rec.check("deduplicated list is identical, in order, to datasets/manifest.csv used for training",
                   [k["file_path"] for k in kept] == [m["file_path"] for m in manifest])
 
@@ -389,12 +415,13 @@ def m1_dedup(rec, ctx):
                 for row, (member, verdict) in enumerate(((g[0], "KEPT"), (g[1], "REMOVED"))):
                     name = member["file_path"].split("/")[-1]
                     image_ax(axes[row][col], load_rgb(member["abs_path"]),
-                             title=f"{g[0]['crop']}: {verdict}" if row == 0 else verdict,
+                             title=f"{GROUP_SHORT.get(g[0]['source'], g[0]['source'])}: {verdict}" if row == 0 else verdict,
                              below=f"{name[:30]}\nSHA-256 {digest[:16]}…")
                     axes[row][col].title.set_color("#2e7d32" if row == 0 else "#c62828")
             rec.figure(fig, "duplicate_examples",
                        "Module 1 deduplication: in each column the two files are byte-identical (same SHA-256 "
-                       "hash), so only the first copy is kept; 135 duplicates were removed, leaving 24,703 images")
+                       f"hash), so only the first copy is kept; {removed} duplicates were removed, leaving "
+                       f"{len(kept):,} images")
 
 
 def m1_labeling(rec, ctx):
@@ -404,22 +431,22 @@ def m1_labeling(rec, ctx):
                   "binary labeling the images as either 'healthy' or 'diseased'; this process drops any "
                   "categorization of the severity of a diseased plant and its disease name"):
         print("Sample images: source folder -> label -> binary class")
-        print(f"  {'#':<2} {'crop':<8} {'folder path inside the crop':<52} {'label':<26} binary")
+        print(f"  {'#':<2} {'source':<8} {'folder path inside datasets/corn':<52} {'label':<26} binary")
         for s in ctx["samples"]:
             parts = s["rel"].split("/")[1:-1]
             label = bm.pick_label(parts)
             binary = 0 if "healthy" in label.lower() else 1
             s["binary"] = binary
-            print(f"  {s['id']:<2} {s['crop']:<8} {'/'.join(parts)[:51]:<52} {label[:25]:<26} "
+            print(f"  {s['id']:<2} {s['group']:<8} {'/'.join(parts)[:51]:<52} {label[:25]:<26} "
                   f"{binary} = {'healthy' if binary == 0 else 'diseased'}")
 
-        counts = Counter((k["crop"], k["disease_status"], k["binary_label"]) for k in ctx["kept"])
-        print("\nAll 24,703 images: original label -> binary class")
+        counts = Counter((k["source"], k["disease_status"], k["binary_label"]) for k in ctx["kept"])
+        print(f"\nAll {len(ctx['kept']):,} images: original label -> binary class")
         ctx["label_counts"] = counts
-        for crop in CROP_ORDER:
-            rows = sorted(((st, b, n) for (c, st, b), n in counts.items() if c == crop), key=lambda r: (r[1], -r[2]))
+        for source in GROUP_ORDER:
+            rows = sorted(((st, b, n) for (c, st, b), n in counts.items() if c == source), key=lambda r: (r[1], -r[2]))
             healthy = sum(n for st, b, n in rows if b == 0)
-            print(f"  {crop}: {len(rows)} original labels -> {healthy:,} healthy / "
+            print(f"  {source}: {len(rows)} original labels -> {healthy:,} healthy / "
                   f"{sum(n for _, _, n in rows) - healthy:,} diseased")
             for st, b, n in rows:
                 print(f"      {st[:44]:<45} {n:>6,}  -> {'healthy (0)' if b == 0 else 'diseased (1)'}")
@@ -429,27 +456,29 @@ def m1_labeling(rec, ctx):
         rec.check("sample labels equal the dataset targets the models were trained/evaluated on",
                   all(s["binary"] == ctx["dataset"].targets[s["idx"]] for s in ctx["samples"]))
 
-        per_crop = {crop: sorted(((st, b, n) for (c, st, b), n in counts.items() if c == crop),
-                                 key=lambda r: (r[1], r[2])) for crop in CROP_ORDER}
-        sizes = [len(per_crop[c]) for c in CROP_ORDER]
-        fig, axes = page_fig(0.15 * sum(sizes) + 1.5, 3, 1, gridspec_kw={"height_ratios": sizes}, sharex=True)
-        for ax, crop in zip(axes[:, 0], CROP_ORDER):
-            rows = per_crop[crop]
+        per_source = {g: sorted(((st, b, n) for (c, st, b), n in counts.items() if c == g),
+                                key=lambda r: (r[1], r[2])) for g in GROUP_ORDER}
+        sizes = [len(per_source[g]) for g in GROUP_ORDER]
+        largest = max(n for rows in per_source.values() for *_, n in rows)
+        fig, axes = page_fig(0.22 * sum(sizes) + 1.5, len(GROUP_ORDER), 1, gridspec_kw={"height_ratios": sizes},
+                             sharex=True)
+        for ax, source in zip(axes[:, 0], GROUP_ORDER):
+            rows = per_source[source]
             ax.barh([re.sub(r"_+", " ", r[0])[:40] for r in rows], [r[2] for r in rows],
                     color=[CLASS_COLORS[r[1]] for r in rows], height=0.72)
             for i, (st, b, n) in enumerate(rows):
                 ax.text(n, i, f" {n:,}", va="center", fontsize=6.5)
             healthy = sum(n for _, b, n in rows if b == 0)
-            ax.set_title(f"{crop}: {len(rows)} source labels -> {healthy:,} healthy / "
+            ax.set_title(f"{source}: {len(rows)} source labels -> {healthy:,} healthy / "
                          f"{sum(n for *_, n in rows) - healthy:,} diseased", loc="left")
             ax.tick_params(axis="y", labelsize=6.5)
-            ax.set_xlim(0, 3500)
+            ax.set_xlim(0, largest * 1.18)
         axes[-1][0].set_xlabel("images")
         handles = [plt.Rectangle((0, 0), 1, 1, color=CLASS_COLORS[b]) for b in (0, 1)]
-        axes[2][0].legend(handles, ["mapped to healthy (0)", "mapped to diseased (1)"], loc="lower right")
+        axes[-1][0].legend(handles, ["mapped to healthy (0)", "mapped to diseased (1)"], loc="lower right")
         rec.figure(fig, "label_mapping",
-                   "Module 1 binary labeling: every source label (disease, pest or severity) and the binary "
-                   "class it is mapped to, with the number of images")
+                   "Module 1 binary labeling: every source label of each corn dataset and the binary class it is "
+                   "mapped to, with the number of images")
 
 
 def m1_resize(rec, ctx):
@@ -461,14 +490,14 @@ def m1_resize(rec, ctx):
         print(f"Transform used (src/module1_preprocessing/transforms.py): {resize}")
         for s in ctx["samples"]:
             s["resized"] = resize(s["raw"])
-            print(f"  #{s['id']} {s['crop']:<8} {s['raw_size'][0]:>5}x{s['raw_size'][1]:<5} -> "
+            print(f"  #{s['id']} {s['group']:<8} {s['raw_size'][0]:>5}x{s['raw_size'][1]:<5} -> "
                   f"{s['resized'].size[0]}x{s['resized'].size[1]}")
         rec.check("every sample is 224x224 after resizing",
                   all(s["resized"].size == IMAGE_SIZE[::-1] for s in ctx["samples"]))
 
-        fig, axes = page_fig(4.7, 2, 3)
+        fig, axes = page_fig(3.9, 2, len(trio(ctx)))
         for col, s in enumerate(trio(ctx)):
-            image_ax(axes[0][col], s["raw"], title=f"#{s['id']} {s['crop']}, {s['label_name']}",
+            image_ax(axes[0][col], s["raw"], title=f"#{s['id']} {s['group']}, {s['label_name']}",
                      below=f"original {s['raw_size'][0]} x {s['raw_size'][1]} px")
             image_ax(axes[1][col], s["resized"], below="resized to 224 x 224 px")
         rec.figure(fig, "resize",
@@ -494,15 +523,15 @@ def m1_blur(rec, ctx):
             changed = (before != after).any(axis=2).mean()
             same_pipeline &= np.array_equal(np.asarray(base_pipeline(s["raw"])), np.asarray(s["blurred"]))
             same_cache &= np.array_equal(np.asarray(dataset.load_base_image(s["idx"])), np.asarray(s["blurred"]))
-            print(f"  #{s['id']} {s['crop']:<8} pixels changed: {changed:6.1%}   mean |change|: "
+            print(f"  #{s['id']} {s['group']:<8} pixels changed: {changed:6.1%}   mean |change|: "
                   f"{np.abs(before - after).mean():5.2f} / 255   pixel std {before.std():5.1f} -> {after.std():5.1f}")
         rec.check("resize + blur here equals base_pipeline() (the Module 1 pipeline object)", same_pipeline)
         rec.check("result is pixel-identical to the image the models actually received (dataset row)", same_cache)
 
-        fig, axes = page_fig(4.3, 2, 3, gridspec_kw={"height_ratios": [1, 0.55]})
+        fig, axes = page_fig(3.6, 2, len(trio(ctx)), gridspec_kw={"height_ratios": [1, 0.55]})
         box = (80, 80, 144, 144)
         for col, s in enumerate(trio(ctx)):
-            image_ax(axes[0][col], s["blurred"], title=f"#{s['id']} {s['crop']}, {s['label_name']}",
+            image_ax(axes[0][col], s["blurred"], title=f"#{s['id']} {s['group']}, {s['label_name']}",
                      below=f"224 x 224 after blur (r = {BLUR_RADIUS})")
             gap = np.full((64, 3, 3), 255, dtype=np.uint8)
             zoom = np.hstack([np.asarray(s["resized"].crop(box)), gap, np.asarray(s["blurred"].crop(box))])
@@ -529,22 +558,24 @@ def m1_normalize(rec, ctx):
             s["t01"], s["tensor"] = t01, tn
             same &= torch.equal(tn, dataset[s["idx"]][0])
             m0, m1 = t01.mean(dim=(1, 2)).tolist(), tn.mean(dim=(1, 2)).tolist()
-            print(f"  #{s['id']} {s['crop']:<8} tensor {tuple(tn.shape)} {str(tn.dtype)[6:]}  "
+            print(f"  #{s['id']} {s['group']:<8} tensor {tuple(tn.shape)} {str(tn.dtype)[6:]}  "
                   f"range [{t01.min():.2f},{t01.max():.2f}] -> [{tn.min():+.2f},{tn.max():+.2f}]  "
                   f"channel means ({m0[0]:.2f},{m0[1]:.2f},{m0[2]:.2f}) -> ({m1[0]:+.2f},{m1[1]:+.2f},{m1[2]:+.2f})")
         print()
         rec.check("normalized tensor is identical to what the dataset hands to the models", same)
 
-        fig = plt.figure(figsize=(PAPER_WIDTH, 4.6), layout="constrained")
-        grid = fig.add_gridspec(2, 6, height_ratios=[1, 0.85])
-        for col, s in enumerate(trio(ctx)):
+        shown = trio(ctx)
+        n = len(shown)
+        fig = plt.figure(figsize=(PAPER_WIDTH, 4.2), layout="constrained")
+        grid = fig.add_gridspec(2, 2 * n, height_ratios=[1, 0.85])
+        for col, s in enumerate(shown):
             image_ax(fig.add_subplot(grid[0, 2 * col:2 * col + 2]), display_tensor(s["tensor"]),
-                     title=f"#{s['id']} {s['crop']}, {s['label_name']}",
+                     title=f"#{s['id']} {s['group']}, {s['label_name']}",
                      below="normalized tensor (rescaled for display)")
-        s = next(x for x in trio(ctx) if x["id"] == 4)  # field photo: no plain background in the histogram
+        s = shown[-1]   # a diseased field photo
         for k, (key, label) in enumerate((("t01", "before: pixel value / 255"),
                                           ("tensor", "after ImageNet normalization"))):
-            ax = fig.add_subplot(grid[1, 3 * k:3 * k + 3])
+            ax = fig.add_subplot(grid[1, n * k:n * k + n])
             for c, color in enumerate(("#d62728", "#2ca02c", "#1f77b4")):
                 ax.hist(s[key][c].flatten().numpy(), bins=50, color=color, alpha=0.5, label="RGB"[c])
             ax.set_title(f"#{s['id']} colour channels, {label}")
@@ -553,20 +584,20 @@ def m1_normalize(rec, ctx):
             ax.legend(loc="upper right")
         rec.figure(fig, "normalization",
                    "Module 1 ImageNet normalization: normalized tensors (top, rescaled for display) and the "
-                   "colour-channel values of sample #4 before and after, (value - mean) / std per channel")
+                   f"colour-channel values of sample #{s['id']} before and after, (value - mean) / std per channel")
 
         # One figure for the whole pre-processing paragraph of IV.C: each column is one step.
         steps = (("original", lambda s: s["raw"]), ("resized 224 x 224", lambda s: s["resized"]),
                  ("Gaussian blur (r = 1.5)", lambda s: s["blurred"]),
                  ("ImageNet normalized*", lambda s: display_tensor(s["tensor"])))
-        fig, axes = page_fig(5.3, 3, 4)
+        fig, axes = page_fig(1.55 * len(trio(ctx)) + 0.6, len(trio(ctx)), 4)
         for row, s in enumerate(trio(ctx)):
             for col, (name, get) in enumerate(steps):
                 image_ax(axes[row][col], get(s), title=name if row == 0 else None)
-            axes[row][0].set_ylabel(f"#{s['id']} {s['crop']}\n({s['label_name']})", fontsize=8, labelpad=4)
+            axes[row][0].set_ylabel(f"#{s['id']} {s['group']}\n({s['label_name']})", fontsize=8, labelpad=4)
         fig.supxlabel("* normalized tensor, rescaled to 0-255 for display", fontsize=6.5)
         rec.figure(fig, "preprocessing_chain",
-                   "Module 1 pre-processing of three sample images: original, resized to 224 x 224 pixels, "
+                   f"Module 1 pre-processing of the {len(trio(ctx))} sample images: original, resized to 224 x 224 pixels, "
                    "Gaussian blur (r = 1.5) and ImageNet normalization")
 
 
@@ -588,19 +619,20 @@ def m1_split(rec, ctx):
                   pre.fingerprint(test) == pre.EXPECTED_TEST_FINGERPRINT, pre.fingerprint(test)[:16] + "…")
 
         table = {}
-        print(f"\n  {'crop':<8} {'train (H/D)':<20} {'validation (H/D)':<18} {'test (H/D)':<18}")
-        for crop in CROP_ORDER:
+        print(f"\n  {'source':<18} {'train (H/D)':<20} {'validation (H/D)':<18} {'test (H/D)':<18}")
+        for g in GROUP_ORDER:
             row = []
             for name, idx in (("train", train), ("val", val), ("test", test)):
-                t = [dataset.targets[i] for i in idx if dataset.crops[i] == crop]
-                table[(crop, name)] = (t.count(0), t.count(1))
+                t = [dataset.targets[i] for i in idx if dataset.sources[i] == g]
+                table[(g, name)] = (t.count(0), t.count(1))
                 row.append(f"{len(t):>5,} ({t.count(0)}/{t.count(1)})")
-            print(f"  {crop:<8} {row[0]:<20} {row[1]:<18} {row[2]:<18}")
+            print(f"  {g:<18} {row[0]:<20} {row[1]:<18} {row[2]:<18}")
         test_t = [dataset.targets[i] for i in test]
         print(f"  test total: {len(test):,} ({test_t.count(0)} healthy / {test_t.count(1)} diseased)")
-        rec.check("test set per crop matches Table IV.2 (rice 958, corn 438, coconut 1,075; 503 H / 1,968 D)",
-                  [sum(table[(c, "test")]) for c in CROP_ORDER] == [958, 438, 1075]
-                  and (test_t.count(0), test_t.count(1)) == (503, 1968))
+        lock = pre.read_split_lock()
+        rec.check("test set equals the frozen split behind Table IV.2 (split_lock.json)",
+                  lock is not None and test_t == lock["test_y_true"],
+                  f"{test_t.count(0)} H / {test_t.count(1)} D")
 
         targets, splits = cv_splits(N_FOLDS)
         print(f"\nStratified {N_FOLDS}-fold split (seed {CV_SEED}), each fold's training part split again "
@@ -625,19 +657,20 @@ def m1_split(rec, ctx):
         held_out_fold = {i: k for k, (_, held) in enumerate(splits, 1) for i in held}
         for s in ctx["samples"]:
             where = "test" if s["idx"] in set(test) else ("validation" if s["idx"] in set(val) else "train")
-            print(f"  #{s['id']} {s['crop']:<8} 80/10/10: {where:<10}  5-fold: held out in fold {held_out_fold[s['idx']]}")
+            print(f"  #{s['id']} {s['group']:<8} 80/10/10: {where:<10}  5-fold: held out in fold {held_out_fold[s['idx']]}")
 
         fig, axes = page_fig(5.2, 2, 1)
         ax1, ax2 = axes[0][0], axes[1][0]
-        x = np.arange(len(CROP_ORDER))
-        bottom = np.zeros(len(CROP_ORDER))
+        x = np.arange(len(GROUP_ORDER))
+        bottom = np.zeros(len(GROUP_ORDER))
+        tallest = max(sum(sum(table[(g, n)]) for n in ("train", "val", "test")) for g in GROUP_ORDER)
         beside = defaultdict(list)    # segments too thin for a label inside: listed next to the bar instead
         for name, color in (("train", "#4c72b0"), ("val", "#dd8452"), ("test", "#55a868")):
-            vals = np.array([sum(table[(c, name)]) for c in CROP_ORDER])
+            vals = np.array([sum(table[(g, name)]) for g in GROUP_ORDER])
             label = {"val": "validation"}.get(name, name)
             ax1.bar(x, vals, bottom=bottom, color=color, label=label, width=0.6)
             for xi, v, b in zip(x, vals, bottom):
-                if v >= 900:
+                if v >= 0.08 * tallest:
                     ax1.text(xi, b + v / 2, f"{v:,}", ha="center", va="center", fontsize=7, color="white")
                 else:
                     beside[xi].append((b + v, f"{label} {v:,}"))
@@ -646,25 +679,25 @@ def m1_split(rec, ctx):
             top = max(t for t, _ in items)
             ax1.text(xi + 0.33, top, "\n".join(text for _, text in reversed(items)), ha="left", va="top",
                      fontsize=7)
-        ax1.set_xticks(x, CROP_ORDER)
+        ax1.set_xticks(x, GROUP_ORDER)
         ax1.set_ylabel("images")
-        ax1.set_title(f"80/10/10 split per crop (seed 42): {len(train):,} train / {len(val):,} validation / "
+        ax1.set_title(f"80/10/10 split per source dataset (seed 42): {len(train):,} train / {len(val):,} validation / "
                       f"{len(test):,} test")
         ax1.legend(loc="upper left", ncol=3)
-        ax1.set_ylim(0, 13500)
+        ax1.set_ylim(0, tallest * 1.25)
         ks = [r[0] for r in fold_rows]
         ax2.bar(ks, [r[1] for r in fold_rows], color=CLASS_COLORS[0], label="healthy", width=0.6)
         ax2.bar(ks, [r[2] for r in fold_rows], bottom=[r[1] for r in fold_rows], color=CLASS_COLORS[1],
                 label="diseased", width=0.6)
         for k, h, d in fold_rows:
-            ax2.text(k, h + d + 60, f"{h + d:,} ({h:,} / {d:,})", ha="center", fontsize=7)
+            ax2.text(k, (h + d) * 1.02, f"{h + d:,} ({h:,} / {d:,})", ha="center", fontsize=7)
         ax2.set_ylim(0, max(h + d for _, h, d in fold_rows) * 1.25)
         ax2.set_xticks(ks, [f"fold {k}" for k in ks])
         ax2.set_ylabel("held-out images")
         ax2.set_title("Stratified 5-fold split: held-out images per fold (healthy / diseased)")
         ax2.legend(loc="upper right", ncol=2)
         rec.figure(fig, "splits",
-                   "End of Module 1: the 80/10/10 split per crop (top) and the held-out part of each fold of the "
+                   "End of Module 1: the 80/10/10 split per source dataset (top) and the held-out part of each fold of the "
                    "stratified 5-fold split (bottom)")
 
 
@@ -693,7 +726,7 @@ def m2_augmentation(rec, ctx):
                   torch.equal(eval_transform(base), eval_transform(base)))
         torch.manual_seed(0)
         augmented = [train_augment_transform(base) for _ in range(9)]
-        print(f"\nSample #{s['id']} ({s['crop']}) drawn 9 times through the augmentation: "
+        print(f"\nSample #{s['id']} ({s['group']}) drawn 9 times through the augmentation: "
               f"each epoch the model sees a different random variant.")
 
         fig, axes = page_fig(3.0, 2, 5)
@@ -703,7 +736,7 @@ def m2_augmentation(rec, ctx):
         for k, t in enumerate(augmented, 1):
             image_ax(axes[k], denormalize(t), title=f"augmentation {k}")
         rec.figure(fig, "augmentation",
-                   f"Module 2 training-only augmentation of sample #{s['id']} ({s['crop']}): the input and nine "
+                   f"Module 2 training-only augmentation of sample #{s['id']} ({s['group']}): the input and nine "
                    "random variants (flips, rotation up to ±15°, brightness, contrast and saturation jitter)")
 
 
@@ -716,15 +749,14 @@ def m2_training_live(rec, ctx, args):
     from src.module2_training.trainer import ModelTrainer
 
     with rec.step("M2.2", "Fine-tuning loop (live, short demonstration run)",
-                  "each model is fine-tuned with the configuration chosen beforehand on validation data (AdamW, "
-                  "learning-rate scheduler, early stopping). For the 10% validation dataset, the validation loss "
-                  "is computed after every epoch."):
-        print("[NOTE] Demonstration run: the real recipe (configuration C) on a random subset of the training and")
+                  "each model is fine-tuned with the configuration chosen beforehand on validation data. For the "
+                  "10% validation dataset, the validation loss is computed after every epoch."):
+        print(f"[NOTE] Demonstration run: the real recipe (configuration {CONFIG}) on a random subset of the training and")
         print(f"       validation splits for {args.mini_epochs} epochs, so the loop can be watched in about a "
               "minute. The full runs")
-        print("       (all 19,762 training images, up to 25 epochs) are shown from their logs in M2.3.\n")
-        print("Recipe (src/module2_training/train_all.py, configuration C):")
-        for k, v in recipe("C").items():
+        print(f"       (all {len(pre.train_indices):,} training images, up to 25 epochs) are shown from their logs in M2.3.\n")
+        print(f"Recipe (src/module2_training/train_all.py, configuration {CONFIG}, learning rate {LR:g}):")
+        for k, v in recipe(CONFIG, lr=LR).items():
             print(f"  {k}: {v}")
         rng = np.random.default_rng(42)
         train_sub = sorted(rng.choice(pre.train_indices, args.mini_train, replace=False).tolist())
@@ -738,9 +770,10 @@ def m2_training_live(rec, ctx, args):
         val_loader = pre.make_loader(Subset(pre.full_dataset, val_sub), shuffle=False, num_workers=0)
         set_seed(42)
         model = MODEL_BUILDERS[args.mini_model]()
-        criterion, optimizer, scheduler = build_training_components(model, pre.class_weights.to(device), CONFIGS["C"])
+        criterion, optimizer, scheduler = build_training_components(model, pre.class_weights.to(device),
+                                                                    CONFIGS[CONFIG], lr=LR)
         print(f"Model: {PRETTY[args.mini_model]} (ImageNet-pretrained, binary head) | optimizer: "
-              f"{type(optimizer).__name__} | scheduler: {type(scheduler).__name__}")
+              f"{type(optimizer).__name__} | scheduler: {type(scheduler).__name__ if scheduler else 'none'}")
         with tempfile.TemporaryDirectory() as tmp:
             trainer = ModelTrainer(model=model, train_loader=train_loader, val_loader=val_loader,
                                    criterion=criterion, optimizer=optimizer, scheduler=scheduler,
@@ -763,7 +796,7 @@ def m2_training_live(rec, ctx, args):
         axes[0][1].axhline(TARGET_VAL_ACCURACY, color="gray", ls="--", lw=0.8, label="95% target")
         axes[0][1].legend(loc="lower right")
         rec.figure(fig, "demo_run_curves",
-                   f"Module 2 fine-tuning loop, demonstration run ({PRETTY[args.mini_model]}, configuration C, "
+                   f"Module 2 fine-tuning loop, demonstration run ({PRETTY[args.mini_model]}, configuration {CONFIG}, "
                    f"{len(train_sub)} training and {len(val_sub)} validation images, {args.mini_epochs} epochs): "
                    "loss and accuracy after every epoch")
         del trainer, model, optimizer, scheduler
@@ -795,7 +828,7 @@ def m2_training_saved(rec, ctx):
             print(f"  epochs run {len(h['val_loss'])}/{run['recipe']['max_epochs']} ({h['stopped_by']}) | best epoch "
                   f"{best}: val loss {h['best_val_loss']:.4f}, val acc {h['val_acc'][best - 1]:.4f} | first epoch "
                   f">= 95% val acc: {h['target_pass_epoch']}")
-            cuts = ", ".join(f"epoch {e}: {lr:.0e}" for e, lr in lr_cuts(h))
+            cuts = ", ".join(f"epoch {e}: {lr:.0e}" for e, lr in lr_cuts(h)) if h.get("lr") else ""
             print(f"  learning-rate cuts (ReduceLROnPlateau): {cuts or 'none'}")
             print(f"  checkpoint kept: saved_models/{CHECKPOINT_TAG}/{name}_best.pth")
             rec.check(f"{PRETTY[name]} run used today's manifest.csv",
@@ -831,7 +864,7 @@ def m2_training_saved(rec, ctx):
             if row == 0:
                 ax_acc.legend(loc="lower right", fontsize=6)
         rec.figure(fig, "full_runs_seed42",
-                   "Module 2 full fine-tuning runs (seed 42, configuration C, from the saved training logs): "
+                   f"Module 2 full fine-tuning runs (seed 42, configuration {CONFIG}, from the saved training logs): "
                    "loss, accuracy and learning rate per epoch; the dotted line marks the lowest-validation-loss "
                    "epoch whose weights were kept")
 
@@ -864,7 +897,8 @@ def m2_cv(rec, ctx):
         ax.set_xticks(range(1, 6), [f"fold {k}" for k in range(1, 6)])
         ax.set_ylabel("held-out accuracy (%)")
         ax.legend(loc="lower left", ncol=3)
-        ax.set_ylim(96.2, 97.6)
+        every = np.concatenate([np.array(v) * 100 for v in results.values()])
+        ax.set_ylim(every.min() - 0.6, min(100.4, every.max() + 0.6))
         ax.grid(alpha=0.3)
         rec.figure(fig, "cv_folds",
                    "Module 2 5-fold cross-validation: held-out accuracy of each model in each fold "
@@ -909,7 +943,7 @@ def m2_seeds(rec, ctx):
                       f"{'pass' if not failed else 'FAIL ' + ','.join(failed):>12} {acc:>12.2%}")
             print(f"  {'':<12} mean ± SD holdout accuracy over seeds: "
                   f"{reps['accuracy_mean']:.2%} ± {reps['accuracy_std']:.2%}\n")
-        print("Note: Table IV.7. Seeds change only the training randomness; the data split stays seed 42.")
+        print("Note: Table IV.9. Seeds change only the training randomness; the data split stays seed 42.")
 
 
 def m2_profile(rec, ctx):
@@ -983,18 +1017,18 @@ def m2_holdout(rec, ctx, args):
     from src.module1_preprocessing import preprocessing as pre
     from src.module2_training import gates
     from src.module2_training.evaluate import (
-        compute_metrics, load_saved_model, normalize_confusion_matrix, per_crop_breakdown, predict, wilson_ci)
+        compute_metrics, load_saved_model, normalize_confusion_matrix, predict, subgroup_breakdown, wilson_ci)
 
     mode = args.holdout
     if mode == "auto":
         mode = "live" if ctx["device"].type == "cuda" else "saved"
     with rec.step("M2.8", "Holdout test on the 10% test set, gates G5-G6",
-                  "evaluated once on the holdout test set (metrics and Wilson CI, overall and per crop), where "
+                  "evaluated once on the holdout test set (metrics and Wilson CI, overall and per source dataset), where "
                   "gates G5 and G6 are checked. This marks the end of Module 2."):
         print(f"Test set: {len(pre.test_indices):,} images. Mode: "
               + ("re-running the seed-42 checkpoints on every test image now" if mode == "live"
                  else "predictions read from the saved holdout run (use --holdout live to re-run)") + "\n")
-        crops = np.array([pre.full_dataset.crops[i] for i in pre.test_indices])
+        sources = [pre.full_dataset.sources[i] for i in pre.test_indices]
         loader = pre.make_loader(pre.test_dataset, shuffle=False, num_workers=0)
         ctx["holdout"] = {}
         matrices = {}
@@ -1020,15 +1054,15 @@ def m2_holdout(rec, ctx, args):
             (tn, fp), (fn, tp) = m["confusion_matrix"]
             print(f"  confusion matrix: healthy->healthy {tn}, healthy->diseased {fp}, "
                   f"diseased->healthy {fn}, diseased->diseased {tp}")
-            for crop, row in sorted(per_crop_breakdown(y_true, y_pred, crops).items(),
-                                    key=lambda kv: CROP_ORDER.index(kv[0])):
-                print(f"  {crop:<8} n={row['n']:>5,}  accuracy {row['accuracy']:.2%}  (healthy recall "
+            for source, row in sorted(subgroup_breakdown(y_true, y_pred, sources).items(),
+                                      key=lambda kv: GROUP_ORDER.index(kv[0])):
+                print(f"  {source:<18} n={row['n']:>5,}  accuracy {row['accuracy']:.2%}  (healthy recall "
                       f"{row['healthy_recall']:.2%} of {row['n_healthy']}, diseased recall "
                       f"{row['diseased_recall']:.2%})")
             gates.print_gates(PRETTY[name], gates.holdout_gates(
                 y_true.tolist(), y_pred.tolist(), pre.test_fingerprint, pre.EXPECTED_TEST_FINGERPRINT))
             if mode == "live":
-                rec.check(f"{PRETTY[name]} predictions identical to the saved holdout run (all 2,471 images)",
+                rec.check(f"{PRETTY[name]} predictions identical to the saved holdout run (all {len(y_pred):,} images)",
                           y_pred.tolist() == saved["predictions"]["y_pred"],
                           f"{int((y_pred != np.array(saved['predictions']['y_pred'])).sum())} differ")
             matrices[name] = m["confusion_matrix"]
@@ -1049,7 +1083,7 @@ def m2_holdout(rec, ctx, args):
             ax.set_title(f"{PRETTY[name]}: accuracy {np.trace(cm) / cm.sum():.2%}")
         axes[0][0].set_ylabel("true class")
         rec.figure(fig, "confusion_matrices",
-                   "End of Module 2: confusion matrices of the three models on the 2,471-image holdout test set, "
+                   f"End of Module 2: confusion matrices of the three models on the {len(pre.test_indices):,}-image holdout test set, "
                    "computed in this run (counts, with each true class's share in brackets)")
 
         print("\nSample images through the three models:")
@@ -1063,9 +1097,9 @@ def m2_holdout(rec, ctx, args):
         for k, s in enumerate(ctx["samples"]):
             preds = "  ".join(f"{PRETTY[n]}: {'diseased' if probs[n][k] >= 0.5 else 'healthy'} "
                               f"({max(probs[n][k], 1 - probs[n][k]):.1%})" for n in MODELS)
-            print(f"  #{s['id']} {s['crop']:<8} true {'diseased' if s['binary'] else 'healthy':<9} {preds}")
+            print(f"  #{s['id']} {s['group']:<8} true {'diseased' if s['binary'] else 'healthy':<9} {preds}")
 
-        fig, axes = page_fig(5.9, 2, 3)
+        fig, axes = page_fig(6.4, 2, len(GROUP_ORDER))
         for k, s in enumerate(ctx["samples"]):
             lines = []
             for name in MODELS:
@@ -1074,13 +1108,13 @@ def m2_holdout(rec, ctx, args):
                 lines.append(f"{PRETTY[name]:<11} {'diseased' if pred else 'healthy':<8} {max(p, 1 - p):6.1%}"
                              + ("" if pred == s["binary"] else " ✗"))
             ax = axes[s["row"]][s["col"]]
-            image_ax(ax, s["blurred"], title=f"#{s['id']} {s['crop']}, true: {s['label_name']}",
+            image_ax(ax, s["blurred"], title=f"#{s['id']} {s['group']}, true: {s['label_name']}",
                      below="\n".join(lines))
             ax.title.set_color(CLASS_COLORS[s["binary"]])
             ax.xaxis.label.set_family("DejaVu Sans Mono")
             ax.xaxis.label.set_fontsize(6.5)
         rec.figure(fig, "sample_predictions",
-                   "End of Module 2: the six sample test images classified by the three fine-tuned models "
+                   f"End of Module 2: the {len(ctx['samples'])} sample test images classified by the three fine-tuned models "
                    "(predicted class and confidence)")
 
 
@@ -1092,7 +1126,7 @@ def m3_input(rec, ctx):
     with rec.step("M3.0", "Module 3 input: Module 2's results (performance_metrics.json)",
                   "The calculated metrics data from Module 2 are used as input for Module 3"):
         arrays = ctx["payload"]["arrays"]
-        print("outputs/runs/final/performance_metrics.json")
+        print("outputs/runs/corn-final/performance_metrics.json")
         for key, label in (("cv_accuracy", "5-fold CV accuracy"), ("cv_f1", "5-fold CV macro-F1"),
                            ("latency_ms", "per-image GPU latency (ms)"), ("cpu_latency_ms", "per-image CPU latency (ms)"),
                            ("y_pred", "holdout predictions")):
@@ -1235,8 +1269,9 @@ def m3_hypotheses(rec, ctx):
                 print(f"  {measure:<8} MobileNetV2 {fmt(a):>15} vs {PRETTY[other]:<9} {fmt(b):>15}  "
                       f"({b / a:.1f}x)  lighter: {v['lighter']}")
         print(f"  -> decision: {'reject H02' if h02['reject_null'] else 'fail to reject H02'}: {h02['verdict']}")
-        rec.check("H01 rejected in favour of H11 and H02 rejected in favour of H12 (Section D)",
-                  h01["reject_null"] and h02["reject_null"])
+        saved = read_json(os.path.join(FINAL_DIR, "statistical_reports", "results.json"))
+        rec.check("H01 and H02 decisions equal the saved Module 3 results (Section D)",
+                  (h01["reject_null"], h02["reject_null"]) == (saved["h01"]["reject_null"], saved["h02"]["reject_null"]))
 
 
 def m3_mcnemar(rec, ctx):
@@ -1252,8 +1287,10 @@ def m3_mcnemar(rec, ctx):
             print(f"  {PRETTY[p['model_a']] + ' vs ' + PRETTY[p['model_b']]:<26} {p['only_a_correct']:>19} "
                   f"{p['only_b_correct']:>20} {p['p_value']:>7.2f} {p['p_holm']:>7.2f}"
                   f"  {'significant' if p['reject'] else 'not significant'}")
-        rec.check("McNemar counts match Table IV.9 (18/18, 29/16, 27/14)",
-                  [(p["only_a_correct"], p["only_b_correct"]) for p in res["pairs"]] == [(18, 18), (29, 16), (27, 14)])
+        saved = read_json(os.path.join(FINAL_DIR, "statistical_reports", "results.json"))["mcnemar"]
+        rec.check("McNemar counts match the saved results behind Table IV.11",
+                  [(p["only_a_correct"], p["only_b_correct"]) for p in res["pairs"]]
+                  == [(p["only_a_correct"], p["only_b_correct"]) for p in saved["pairs"]])
 
 
 def m3_output(rec, ctx):
@@ -1274,7 +1311,6 @@ def m3_output(rec, ctx):
             print(f"  {k:<5}{PRETTY[r['model']]:<13}{r['accuracy']:>9.2%}{r['f1']:>10.3f}{r['params']:>13,}"
                   f"{r['size_mb']:>9.2f}{r['gflops']:>8.3f}{r['cpu_latency_ms_mean']:>8.2f}{r['latency_ms_mean']:>8.3f}")
         print(f"\n  H01: {results['h01']['verdict']}    H02: {results['h02']['verdict']}")
-        print("  Accuracy: no significant difference (CV ANOVA, McNemar). Latency: all pairs differ (Friedman, Nemenyi).")
         print(f"\nFull report written to {os.path.relpath(os.path.join(report_dir, 'report.md'), REPO_ROOT)}")
 
 
@@ -1295,16 +1331,16 @@ def pick_samples(dataset, manifest_rows, test_indices):
     rng = random.Random(42)
     samples = []
     test_set = sorted(test_indices)
-    for crop in CROP_ORDER:
+    for source in GROUP_ORDER:
         for label in (0, 1):
-            pool = [i for i in test_set if dataset.crops[i] == crop and dataset.targets[i] == label]
+            pool = [i for i in test_set if dataset.sources[i] == source and dataset.targets[i] == label]
             idx = rng.choice(pool)
             rel = manifest_rows[idx]["file_path"]
-            samples.append({"id": len(samples) + 1, "idx": idx, "crop": crop, "rel": rel,
-                            "path": dataset.samples[idx][0], "folder_label": rel.split("/")[-2],
+            samples.append({"id": len(samples) + 1, "idx": idx, "source": source, "group": GROUP_SHORT[source],
+                            "rel": rel, "path": dataset.samples[idx][0], "folder_label": rel.split("/")[-2],
                             "label_name": ("healthy", "diseased")[label],
-                            # position in the 2 x 3 sample grids: rows healthy/diseased, columns crops
-                            "row": label, "col": CROP_ORDER.index(crop)})
+                            # position in the 2 x 2 sample grids: rows healthy/diseased, columns sources
+                            "row": label, "col": GROUP_ORDER.index(source)})
     return samples
 
 
