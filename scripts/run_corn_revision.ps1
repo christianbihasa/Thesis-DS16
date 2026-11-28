@@ -158,10 +158,17 @@ Py -m src.module3_statistics.run_all --tag corn-final
 Py -m src.module3_statistics.error_analysis --tag corn-final --seed-tags ($SeedTags -join ",") --checkpoint-tag $Ckpt --model-checks
 Py -m src.module3_statistics.thesis_tables --tag corn-final
 
+# Chapter IV.C figures and the appendix console output. A failed check is reported but does not stop
+# the commit: the results above are already complete, and the transcript shows which check failed.
+Log "7b. Chapter IV.C walkthrough (figures and console screenshots)"
+& $Py -m src.walkthrough.trace_pipeline | Out-Host
+if ($LASTEXITCODE -ne 0) { Write-Warning "Walkthrough: at least one [CHECK FAIL]; see outputs\walkthrough\console_walkthrough.txt" }
+
 # ---------------------------------------------------------------------------------------------
 Log "8. Commit the results"
 git add -f datasets/manifest.csv $Reports
 foreach ($d in Get-ChildItem -Directory outputs\runs -Filter "corn-*") { git add -f $d.FullName }
+if (Test-Path outputs\walkthrough) { git add -f outputs\walkthrough }
 git commit -m "exp(corn): corn-only re-run -- LR sweep, ablation (config $W, lr $LR), final benchmark, statistics, error analysis"
 if (-not $NoPush) { git push -u origin HEAD }
 
