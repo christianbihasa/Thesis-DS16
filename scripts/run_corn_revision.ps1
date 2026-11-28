@@ -84,7 +84,7 @@ Log "1. Module 1: corn-only manifest, cache, split lock"
 Py -m src.module1_preprocessing.build_manifest
 # Every run records whether the working tree was clean; commit the rebuilt manifest first if it changed.
 if (git status --porcelain -- datasets/manifest.csv) {
-    git add datasets/manifest.csv
+    git add -f datasets/manifest.csv
     git commit -m "data: corn-only manifest rebuilt from datasets/corn"
 }
 Py -m src.module1_preprocessing.build_cache
