@@ -1,0 +1,179 @@
+{
+  "model": "mobilenetv2",
+  "fold": 2,
+  "recipe": {
+    "config": "A",
+    "optimizer": "adam",
+    "weight_decay": 0.0,
+    "scheduler": false,
+    "augment": false,
+    "learning_rate": 0.0001,
+    "scheduler_settings": null,
+    "max_epochs": 25,
+    "early_stopping_patience": 5,
+    "batch_size": 32,
+    "loss": "CrossEntropyLoss, inverse-frequency class weights from the training split",
+    "seed": 42,
+    "n_folds": 5,
+    "cv_seed": 42,
+    "cv_val_fraction": 0.1
+  },
+  "accuracy": 0.9955995599559956,
+  "f1": 0.995556967593724,
+  "metrics": {
+    "accuracy": 0.9955995599559956,
+    "macro_accuracy": 0.9955995599559956,
+    "precision": 0.9957775061124694,
+    "recall": 0.9953463488992467,
+    "f1": 0.995556967593724,
+    "specificity": 0.9953463488992467,
+    "per_class": {
+      "precision": [
+        0.9975550122249389,
+        0.994
+      ],
+      "recall": [
+        0.9927007299270073,
+        0.9979919678714859
+      ],
+      "f1": [
+        0.9951219512195122,
+        0.9959919839679359
+      ],
+      "specificity": [
+        0.9979919678714859,
+        0.9927007299270073
+      ]
+    },
+    "confusion_matrix": [
+      [
+        408,
+        3
+      ],
+      [
+        1,
+        497
+      ]
+    ]
+  },
+  "n_train": 3272,
+  "n_val": 364,
+  "n_held_out": 909,
+  "history": {
+    "train_loss": [
+      0.1454102361852572,
+      0.022961325784074938,
+      0.011834996799832498,
+      0.011931971739636038,
+      0.02692972077739887,
+      0.006405940221014608,
+      0.011375719294066411,
+      0.010510135413839739
+    ],
+    "val_loss": [
+      0.04018359053061231,
+      0.012437350249716215,
+      0.007468549703544641,
+      0.013938507715055903,
+      0.008812263587510192,
+      0.008103724625370987,
+      0.018715879782665888,
+      0.018006125828353585
+    ],
+    "train_acc": [
+      0.9407090464547677,
+      0.992359413202934,
+      0.9954156479217604,
+      0.996638141809291,
+      0.9902200488997555,
+      0.9981662591687042,
+      0.9963325183374083,
+      0.9960268948655256
+    ],
+    "val_acc": [
+      0.978021978021978,
+      0.9972527472527473,
+      0.9972527472527473,
+      0.9945054945054945,
+      0.9972527472527473,
+      0.9972527472527473,
+      0.9917582417582418,
+      0.9917582417582418
+    ],
+    "target_pass": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "lr": [
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001
+    ],
+    "epoch_seconds": [
+      44.61985397338867,
+      7.614306449890137,
+      7.610125780105591,
+      7.57420539855957,
+      7.567290306091309,
+      7.578444242477417,
+      7.5883543491363525,
+      7.586115121841431
+    ],
+    "target_pass_epoch": 1,
+    "best_epoch": 3,
+    "best_val_loss": 0.007468549703544641,
+    "stopped_by": "early_stop",
+    "train_seconds": 97.74646878242493,
+    "gates": {
+      "G1_no_collapse": {
+        "passed": true,
+        "blocking": true,
+        "detail": "val acc at best epoch 0.9973 (class shares 0.4505/0.5495), best val loss 0.0075 (ln2 = 0.6931)"
+      },
+      "G2_learned": {
+        "passed": true,
+        "blocking": true,
+        "detail": "best val loss 0.0075 (must be < 0.20)"
+      },
+      "G3_thesis_target": {
+        "passed": true,
+        "blocking": false,
+        "detail": "first epoch with val acc >= 95%: 1"
+      },
+      "G4_not_undertrained": {
+        "passed": true,
+        "blocking": true,
+        "detail": "8 epochs run, best epoch 3"
+      }
+    }
+  },
+  "provenance": {
+    "git_commit": "40c04e8577907d3d7e99c66cd91286697791e348",
+    "git_dirty": false,
+    "host": "CHRISTIAN-LOUIE",
+    "gpu": {
+      "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+      "count_visible": 1,
+      "driver": "621.14"
+    },
+    "torch": "2.14.0+cu130",
+    "cuda": "13.0",
+    "python": "3.14.6",
+    "manifest_sha256": "9c7467b66de4b1183afd363b0d00bff6ca48cd3348fcfc7b1452a09f15b13ad7",
+    "image_source": "cache",
+    "cache_sha256": "3e1e7a7bff083506ab2b534908fc5fbbd78fa2a0b885a50617796211b3763920",
+    "test_fingerprint": "7848bf027c45192d76114006a4c9e48b9be782473289a4e94ba981a02caa8909",
+    "recorded_at": "2026-11-29 06:08:18"
+  }
+}

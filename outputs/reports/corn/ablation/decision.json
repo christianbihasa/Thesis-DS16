@@ -1,0 +1,98 @@
+{
+  "winner": "A",
+  "noise_band": {
+    "mobilenetv2": 0.005373970713963351,
+    "resnet18": 0.005,
+    "vgg16": 0.009681466163256977
+  },
+  "noise_band_source": "from A seeds [42, 43] (floor 0.005)",
+  "comparisons": [
+    {
+      "challenger": "B",
+      "incumbent": "A",
+      "seeds_challenger": [
+        42
+      ],
+      "seeds_incumbent": [
+        42
+      ],
+      "per_model": {
+        "mobilenetv2": {
+          "challenger": 0.011217873415803036,
+          "incumbent": 0.01103367263221465,
+          "diff": 0.00018420078358838583,
+          "delta": 0.005373970713963351,
+          "outcome": "tie"
+        },
+        "resnet18": {
+          "challenger": 0.00871230109024481,
+          "incumbent": 0.0016485349153884429,
+          "diff": 0.007063766174856367,
+          "delta": 0.005,
+          "outcome": "worse"
+        },
+        "vgg16": {
+          "challenger": 0.01951536931302837,
+          "incumbent": 0.0021025349675493415,
+          "diff": 0.017412834345479026,
+          "delta": 0.009681466163256977,
+          "outcome": "worse"
+        }
+      },
+      "checks": {
+        "rule1_better_in_2_of_3": false,
+        "rule2_no_model_worse": false,
+        "rule3_gates_pass": true
+      },
+      "gate_failures": {},
+      "challenger_wins": false,
+      "borderline_models": []
+    },
+    {
+      "challenger": "C",
+      "incumbent": "A",
+      "seeds_challenger": [
+        42,
+        43
+      ],
+      "seeds_incumbent": [
+        42,
+        43
+      ],
+      "per_model": {
+        "mobilenetv2": {
+          "challenger": 0.002498184610224714,
+          "incumbent": 0.008346687275232974,
+          "diff": -0.00584850266500826,
+          "delta": 0.005373970713963351,
+          "outcome": "better"
+        },
+        "resnet18": {
+          "challenger": 0.00627267773341429,
+          "incumbent": 0.003274647659190832,
+          "diff": 0.002998030074223458,
+          "delta": 0.005,
+          "outcome": "tie"
+        },
+        "vgg16": {
+          "challenger": 0.004052614893826825,
+          "incumbent": 0.006943268049177831,
+          "diff": -0.0028906531553510063,
+          "delta": 0.009681466163256977,
+          "outcome": "tie"
+        }
+      },
+      "checks": {
+        "rule1_better_in_2_of_3": false,
+        "rule2_no_model_worse": true,
+        "rule3_gates_pass": true
+      },
+      "gate_failures": {},
+      "challenger_wins": false,
+      "borderline_models": [
+        "mobilenetv2"
+      ]
+    }
+  ],
+  "recommend_second_seed_for": null
+}
