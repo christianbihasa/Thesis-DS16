@@ -1,0 +1,172 @@
+{
+  "model": "resnet18",
+  "fold": 5,
+  "recipe": {
+    "config": "A",
+    "optimizer": "adam",
+    "weight_decay": 0.0,
+    "scheduler": false,
+    "augment": false,
+    "learning_rate": 0.0001,
+    "scheduler_settings": null,
+    "max_epochs": 25,
+    "early_stopping_patience": 5,
+    "batch_size": 32,
+    "loss": "CrossEntropyLoss, inverse-frequency class weights from the training split",
+    "seed": 42,
+    "n_folds": 5,
+    "cv_seed": 42,
+    "cv_val_fraction": 0.1
+  },
+  "accuracy": 0.9944994499449945,
+  "f1": 0.9944497701142407,
+  "metrics": {
+    "accuracy": 0.9944994499449945,
+    "macro_accuracy": 0.9944994499449945,
+    "precision": 0.9941493204717644,
+    "recall": 0.9947724717728139,
+    "f1": 0.9944497701142407,
+    "specificity": 0.9947724717728139,
+    "per_class": {
+      "precision": [
+        0.9903147699757869,
+        0.9979838709677419
+      ],
+      "recall": [
+        0.9975609756097561,
+        0.9919839679358717
+      ],
+      "f1": [
+        0.9939246658566221,
+        0.9949748743718593
+      ],
+      "specificity": [
+        0.9919839679358717,
+        0.9975609756097561
+      ]
+    },
+    "confusion_matrix": [
+      [
+        409,
+        1
+      ],
+      [
+        4,
+        495
+      ]
+    ]
+  },
+  "n_train": 3272,
+  "n_val": 364,
+  "n_held_out": 909,
+  "history": {
+    "train_loss": [
+      0.12024563271438471,
+      0.01786265068051057,
+      0.0170878886022038,
+      0.012921695821192162,
+      0.020454829605125475,
+      0.012555913360388653,
+      0.014580807728012044
+    ],
+    "val_loss": [
+      0.046117716806603,
+      0.011665921074921613,
+      0.03226449089457414,
+      0.060526147444481745,
+      0.02428328472312417,
+      0.03309541798128291,
+      0.016327678038198807
+    ],
+    "train_acc": [
+      0.9517114914425427,
+      0.9935819070904646,
+      0.9938875305623472,
+      0.996638141809291,
+      0.9929706601466992,
+      0.9963325183374083,
+      0.9954156479217604
+    ],
+    "val_acc": [
+      0.9835164835164835,
+      1.0,
+      0.989010989010989,
+      0.9835164835164835,
+      0.9945054945054945,
+      0.989010989010989,
+      0.9945054945054945
+    ],
+    "target_pass": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "lr": [
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001
+    ],
+    "epoch_seconds": [
+      44.64667868614197,
+      6.0103349685668945,
+      5.99789571762085,
+      5.99427056312561,
+      6.009828329086304,
+      6.0077643394470215,
+      5.992744207382202
+    ],
+    "target_pass_epoch": 1,
+    "best_epoch": 2,
+    "best_val_loss": 0.011665921074921613,
+    "stopped_by": "early_stop",
+    "train_seconds": 80.66311740875244,
+    "gates": {
+      "G1_no_collapse": {
+        "passed": true,
+        "blocking": true,
+        "detail": "val acc at best epoch 1.0000 (class shares 0.4505/0.5495), best val loss 0.0117 (ln2 = 0.6931)"
+      },
+      "G2_learned": {
+        "passed": true,
+        "blocking": true,
+        "detail": "best val loss 0.0117 (must be < 0.20)"
+      },
+      "G3_thesis_target": {
+        "passed": true,
+        "blocking": false,
+        "detail": "first epoch with val acc >= 95%: 1"
+      },
+      "G4_not_undertrained": {
+        "passed": true,
+        "blocking": true,
+        "detail": "7 epochs run, best epoch 2"
+      }
+    }
+  },
+  "provenance": {
+    "git_commit": "40c04e8577907d3d7e99c66cd91286697791e348",
+    "git_dirty": false,
+    "host": "CHRISTIAN-LOUIE",
+    "gpu": {
+      "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+      "count_visible": 1,
+      "driver": "621.14"
+    },
+    "torch": "2.14.0+cu130",
+    "cuda": "13.0",
+    "python": "3.14.6",
+    "manifest_sha256": "9c7467b66de4b1183afd363b0d00bff6ca48cd3348fcfc7b1452a09f15b13ad7",
+    "image_source": "cache",
+    "cache_sha256": "3e1e7a7bff083506ab2b534908fc5fbbd78fa2a0b885a50617796211b3763920",
+    "test_fingerprint": "7848bf027c45192d76114006a4c9e48b9be782473289a4e94ba981a02caa8909",
+    "recorded_at": "2026-11-29 06:08:18"
+  }
+}

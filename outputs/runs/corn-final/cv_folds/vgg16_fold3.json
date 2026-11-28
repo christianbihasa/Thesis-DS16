@@ -1,0 +1,193 @@
+{
+  "model": "vgg16",
+  "fold": 3,
+  "recipe": {
+    "config": "A",
+    "optimizer": "adam",
+    "weight_decay": 0.0,
+    "scheduler": false,
+    "augment": false,
+    "learning_rate": 0.0001,
+    "scheduler_settings": null,
+    "max_epochs": 25,
+    "early_stopping_patience": 5,
+    "batch_size": 32,
+    "loss": "CrossEntropyLoss, inverse-frequency class weights from the training split",
+    "seed": 42,
+    "n_folds": 5,
+    "cv_seed": 42,
+    "cv_val_fraction": 0.1
+  },
+  "accuracy": 0.9757975797579758,
+  "f1": 0.9756490185573036,
+  "metrics": {
+    "accuracy": 0.9757975797579758,
+    "macro_accuracy": 0.9757975797579758,
+    "precision": 0.9745565119396895,
+    "recall": 0.9775208954494354,
+    "f1": 0.9756490185573036,
+    "specificity": 0.9775208954494354,
+    "per_class": {
+      "precision": [
+        0.9532710280373832,
+        0.9958419958419958
+      ],
+      "recall": [
+        0.9951219512195122,
+        0.9599198396793587
+      ],
+      "f1": [
+        0.9737470167064439,
+        0.9775510204081632
+      ],
+      "specificity": [
+        0.9599198396793587,
+        0.9951219512195122
+      ]
+    },
+    "confusion_matrix": [
+      [
+        408,
+        2
+      ],
+      [
+        20,
+        479
+      ]
+    ]
+  },
+  "n_train": 3272,
+  "n_val": 364,
+  "n_held_out": 909,
+  "history": {
+    "train_loss": [
+      0.21779308244494908,
+      0.09121058384425629,
+      0.031044071687676904,
+      0.041703410257735773,
+      0.03429085859269032,
+      0.02823450599203003,
+      0.004988949989496315,
+      0.000804121455262827,
+      0.060082690708216105,
+      0.049122257759388464
+    ],
+    "val_loss": [
+      0.21887780136459475,
+      0.08197983704855318,
+      0.08853846468072343,
+      0.1755787767469883,
+      0.07135009331690086,
+      0.07285678144646707,
+      0.07600624704886595,
+      0.08169344528414153,
+      0.3223217064207727,
+      0.14888423936989076
+    ],
+    "train_acc": [
+      0.9046454767726161,
+      0.9669926650366748,
+      0.9911369193154034,
+      0.9853300733496333,
+      0.9911369193154034,
+      0.991442542787286,
+      0.9990831295843521,
+      0.9996943765281173,
+      0.9834963325183375,
+      0.9819682151589242
+    ],
+    "val_acc": [
+      0.9093406593406593,
+      0.9835164835164835,
+      0.9615384615384616,
+      0.9587912087912088,
+      0.978021978021978,
+      0.9697802197802198,
+      0.9835164835164835,
+      0.9807692307692307,
+      0.9203296703296703,
+      0.9697802197802198
+    ],
+    "target_pass": [
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true
+    ],
+    "lr": [
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001
+    ],
+    "epoch_seconds": [
+      76.00966048240662,
+      36.733970642089844,
+      35.95039749145508,
+      36.002849817276,
+      36.83536338806152,
+      35.976093769073486,
+      35.987632751464844,
+      35.96672201156616,
+      36.01881146430969,
+      35.98734378814697
+    ],
+    "target_pass_epoch": 2,
+    "best_epoch": 5,
+    "best_val_loss": 0.07135009331690086,
+    "stopped_by": "early_stop",
+    "train_seconds": 401.47154927253723,
+    "gates": {
+      "G1_no_collapse": {
+        "passed": true,
+        "blocking": true,
+        "detail": "val acc at best epoch 0.9780 (class shares 0.4505/0.5495), best val loss 0.0714 (ln2 = 0.6931)"
+      },
+      "G2_learned": {
+        "passed": true,
+        "blocking": true,
+        "detail": "best val loss 0.0714 (must be < 0.20)"
+      },
+      "G3_thesis_target": {
+        "passed": true,
+        "blocking": false,
+        "detail": "first epoch with val acc >= 95%: 2"
+      },
+      "G4_not_undertrained": {
+        "passed": true,
+        "blocking": true,
+        "detail": "10 epochs run, best epoch 5"
+      }
+    }
+  },
+  "provenance": {
+    "git_commit": "40c04e8577907d3d7e99c66cd91286697791e348",
+    "git_dirty": false,
+    "host": "CHRISTIAN-LOUIE",
+    "gpu": {
+      "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+      "count_visible": 1,
+      "driver": "621.14"
+    },
+    "torch": "2.14.0+cu130",
+    "cuda": "13.0",
+    "python": "3.14.6",
+    "manifest_sha256": "9c7467b66de4b1183afd363b0d00bff6ca48cd3348fcfc7b1452a09f15b13ad7",
+    "image_source": "cache",
+    "cache_sha256": "3e1e7a7bff083506ab2b534908fc5fbbd78fa2a0b885a50617796211b3763920",
+    "test_fingerprint": "7848bf027c45192d76114006a4c9e48b9be782473289a4e94ba981a02caa8909",
+    "recorded_at": "2026-11-29 06:08:18"
+  }
+}

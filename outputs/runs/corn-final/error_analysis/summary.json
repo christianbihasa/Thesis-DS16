@@ -1,0 +1,1268 @@
+{
+  "tag": "corn-final",
+  "generated": "2026-11-29 07:53",
+  "n_test": 455,
+  "error_types": {
+    "mobilenetv2": {
+      "n": 455,
+      "errors": 0,
+      "false_negatives": 0,
+      "false_positives": 0,
+      "n_diseased": 230,
+      "n_healthy": 225,
+      "miss_rate": 0.0,
+      "false_alarm_rate": 0.0
+    },
+    "resnet18": {
+      "n": 455,
+      "errors": 0,
+      "false_negatives": 0,
+      "false_positives": 0,
+      "n_diseased": 230,
+      "n_healthy": 225,
+      "miss_rate": 0.0,
+      "false_alarm_rate": 0.0
+    },
+    "vgg16": {
+      "n": 455,
+      "errors": 4,
+      "false_negatives": 2,
+      "false_positives": 2,
+      "n_diseased": 230,
+      "n_healthy": 225,
+      "miss_rate": 0.008695652173913044,
+      "false_alarm_rate": 0.008888888888888889
+    }
+  },
+  "overlap": {
+    "wrong_in_all_three": [],
+    "wrong_in_two": [],
+    "wrong_in_one_only": {
+      "mobilenetv2": [],
+      "resnet18": [],
+      "vgg16": [
+        537,
+        1457,
+        2485,
+        3115
+      ]
+    },
+    "any_model_wrong": 4
+  },
+  "seed_stability": {
+    "mobilenetv2": {
+      "errors_per_seed": [
+        0,
+        2,
+        1
+      ],
+      "wrong_in_every_seed": 0,
+      "wrong_in_any_seed": 2
+    },
+    "resnet18": {
+      "errors_per_seed": [
+        0,
+        4,
+        0
+      ],
+      "wrong_in_every_seed": 0,
+      "wrong_in_any_seed": 4
+    },
+    "vgg16": {
+      "errors_per_seed": [
+        4,
+        2,
+        2
+      ],
+      "wrong_in_every_seed": 0,
+      "wrong_in_any_seed": 6
+    }
+  },
+  "by_source": {
+    "mobilenetv2": {
+      "Acharya (Kaggle)": {
+        "n": 426,
+        "errors": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "n_diseased": 204,
+        "n_healthy": 222,
+        "miss_rate": 0.0,
+        "false_alarm_rate": 0.0,
+        "error_rate": 0.0,
+        "error_rate_wilson_ci": [
+          0.0,
+          0.008937245720283937
+        ]
+      },
+      "TARI (Zenodo)": {
+        "n": 29,
+        "errors": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "n_diseased": 26,
+        "n_healthy": 3,
+        "miss_rate": 0.0,
+        "false_alarm_rate": 0.0,
+        "error_rate": 0.0,
+        "error_rate_wilson_ci": [
+          0.0,
+          0.11697359446555587
+        ]
+      }
+    },
+    "resnet18": {
+      "Acharya (Kaggle)": {
+        "n": 426,
+        "errors": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "n_diseased": 204,
+        "n_healthy": 222,
+        "miss_rate": 0.0,
+        "false_alarm_rate": 0.0,
+        "error_rate": 0.0,
+        "error_rate_wilson_ci": [
+          0.0,
+          0.008937245720283937
+        ]
+      },
+      "TARI (Zenodo)": {
+        "n": 29,
+        "errors": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "n_diseased": 26,
+        "n_healthy": 3,
+        "miss_rate": 0.0,
+        "false_alarm_rate": 0.0,
+        "error_rate": 0.0,
+        "error_rate_wilson_ci": [
+          0.0,
+          0.11697359446555587
+        ]
+      }
+    },
+    "vgg16": {
+      "Acharya (Kaggle)": {
+        "n": 426,
+        "errors": 4,
+        "false_negatives": 2,
+        "false_positives": 2,
+        "n_diseased": 204,
+        "n_healthy": 222,
+        "miss_rate": 0.00980392156862745,
+        "false_alarm_rate": 0.009009009009009009,
+        "error_rate": 0.009389671361502348,
+        "error_rate_wilson_ci": [
+          0.0036572880019501864,
+          0.02389146484095752
+        ]
+      },
+      "TARI (Zenodo)": {
+        "n": 29,
+        "errors": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "n_diseased": 26,
+        "n_healthy": 3,
+        "miss_rate": 0.0,
+        "false_alarm_rate": 0.0,
+        "error_rate": 0.0,
+        "error_rate_wilson_ci": [
+          0.0,
+          0.11697359446555587
+        ]
+      }
+    }
+  },
+  "by_label": {
+    "mobilenetv2": {
+      "Acharya (Kaggle) | Healthy": {
+        "n": 222,
+        "errors": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "n_diseased": 0,
+        "n_healthy": 222,
+        "miss_rate": null,
+        "false_alarm_rate": 0.0,
+        "error_rate": 0.0,
+        "error_rate_wilson_ci": [
+          -1.734723475976807e-18,
+          0.017010152248301463
+        ]
+      },
+      "Acharya (Kaggle) | Infected": {
+        "n": 204,
+        "errors": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "n_diseased": 204,
+        "n_healthy": 0,
+        "miss_rate": 0.0,
+        "false_alarm_rate": null,
+        "error_rate": 0.0,
+        "error_rate_wilson_ci": [
+          0.0,
+          0.01848330651804066
+        ]
+      },
+      "TARI (Zenodo) | Healthy": {
+        "n": 3,
+        "errors": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "n_diseased": 0,
+        "n_healthy": 3,
+        "miss_rate": null,
+        "false_alarm_rate": 0.0,
+        "error_rate": 0.0,
+        "error_rate_wilson_ci": [
+          0.0,
+          0.5615060804490177
+        ]
+      },
+      "TARI (Zenodo) | ZEAMX Maize lethal necrosis": {
+        "n": 7,
+        "errors": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "n_diseased": 7,
+        "n_healthy": 0,
+        "miss_rate": 0.0,
+        "false_alarm_rate": null,
+        "error_rate": 0.0,
+        "error_rate_wilson_ci": [
+          0.0,
+          0.35433884297520657
+        ]
+      },
+      "TARI (Zenodo) | ZEAMX_MSV000_Maize streak virus (MSV)": {
+        "n": 13,
+        "errors": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "n_diseased": 13,
+        "n_healthy": 0,
+        "miss_rate": 0.0,
+        "false_alarm_rate": null,
+        "error_rate": 0.0,
+        "error_rate_wilson_ci": [
+          0.0,
+          0.22810184305529166
+        ]
+      },
+      "TARI (Zenodo) | ZEAMX_SETOTU_Exserohilum turcicum": {
+        "n": 6,
+        "errors": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "n_diseased": 6,
+        "n_healthy": 0,
+        "miss_rate": 0.0,
+        "false_alarm_rate": null,
+        "error_rate": 0.0,
+        "error_rate_wilson_ci": [
+          0.0,
+          0.3903430336530645
+        ]
+      }
+    },
+    "resnet18": {
+      "Acharya (Kaggle) | Healthy": {
+        "n": 222,
+        "errors": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "n_diseased": 0,
+        "n_healthy": 222,
+        "miss_rate": null,
+        "false_alarm_rate": 0.0,
+        "error_rate": 0.0,
+        "error_rate_wilson_ci": [
+          -1.734723475976807e-18,
+          0.017010152248301463
+        ]
+      },
+      "Acharya (Kaggle) | Infected": {
+        "n": 204,
+        "errors": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "n_diseased": 204,
+        "n_healthy": 0,
+        "miss_rate": 0.0,
+        "false_alarm_rate": null,
+        "error_rate": 0.0,
+        "error_rate_wilson_ci": [
+          0.0,
+          0.01848330651804066
+        ]
+      },
+      "TARI (Zenodo) | Healthy": {
+        "n": 3,
+        "errors": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "n_diseased": 0,
+        "n_healthy": 3,
+        "miss_rate": null,
+        "false_alarm_rate": 0.0,
+        "error_rate": 0.0,
+        "error_rate_wilson_ci": [
+          0.0,
+          0.5615060804490177
+        ]
+      },
+      "TARI (Zenodo) | ZEAMX Maize lethal necrosis": {
+        "n": 7,
+        "errors": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "n_diseased": 7,
+        "n_healthy": 0,
+        "miss_rate": 0.0,
+        "false_alarm_rate": null,
+        "error_rate": 0.0,
+        "error_rate_wilson_ci": [
+          0.0,
+          0.35433884297520657
+        ]
+      },
+      "TARI (Zenodo) | ZEAMX_MSV000_Maize streak virus (MSV)": {
+        "n": 13,
+        "errors": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "n_diseased": 13,
+        "n_healthy": 0,
+        "miss_rate": 0.0,
+        "false_alarm_rate": null,
+        "error_rate": 0.0,
+        "error_rate_wilson_ci": [
+          0.0,
+          0.22810184305529166
+        ]
+      },
+      "TARI (Zenodo) | ZEAMX_SETOTU_Exserohilum turcicum": {
+        "n": 6,
+        "errors": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "n_diseased": 6,
+        "n_healthy": 0,
+        "miss_rate": 0.0,
+        "false_alarm_rate": null,
+        "error_rate": 0.0,
+        "error_rate_wilson_ci": [
+          0.0,
+          0.3903430336530645
+        ]
+      }
+    },
+    "vgg16": {
+      "Acharya (Kaggle) | Healthy": {
+        "n": 222,
+        "errors": 2,
+        "false_negatives": 0,
+        "false_positives": 2,
+        "n_diseased": 0,
+        "n_healthy": 222,
+        "miss_rate": null,
+        "false_alarm_rate": 0.009009009009009009,
+        "error_rate": 0.009009009009009009,
+        "error_rate_wilson_ci": [
+          0.00247403017178004,
+          0.03224765086484031
+        ]
+      },
+      "Acharya (Kaggle) | Infected": {
+        "n": 204,
+        "errors": 2,
+        "false_negatives": 2,
+        "false_positives": 0,
+        "n_diseased": 204,
+        "n_healthy": 0,
+        "miss_rate": 0.00980392156862745,
+        "false_alarm_rate": null,
+        "error_rate": 0.00980392156862745,
+        "error_rate_wilson_ci": [
+          0.0026926628164722806,
+          0.03503606906395974
+        ]
+      },
+      "TARI (Zenodo) | Healthy": {
+        "n": 3,
+        "errors": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "n_diseased": 0,
+        "n_healthy": 3,
+        "miss_rate": null,
+        "false_alarm_rate": 0.0,
+        "error_rate": 0.0,
+        "error_rate_wilson_ci": [
+          0.0,
+          0.5615060804490177
+        ]
+      },
+      "TARI (Zenodo) | ZEAMX Maize lethal necrosis": {
+        "n": 7,
+        "errors": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "n_diseased": 7,
+        "n_healthy": 0,
+        "miss_rate": 0.0,
+        "false_alarm_rate": null,
+        "error_rate": 0.0,
+        "error_rate_wilson_ci": [
+          0.0,
+          0.35433884297520657
+        ]
+      },
+      "TARI (Zenodo) | ZEAMX_MSV000_Maize streak virus (MSV)": {
+        "n": 13,
+        "errors": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "n_diseased": 13,
+        "n_healthy": 0,
+        "miss_rate": 0.0,
+        "false_alarm_rate": null,
+        "error_rate": 0.0,
+        "error_rate_wilson_ci": [
+          0.0,
+          0.22810184305529166
+        ]
+      },
+      "TARI (Zenodo) | ZEAMX_SETOTU_Exserohilum turcicum": {
+        "n": 6,
+        "errors": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "n_diseased": 6,
+        "n_healthy": 0,
+        "miss_rate": 0.0,
+        "false_alarm_rate": null,
+        "error_rate": 0.0,
+        "error_rate_wilson_ci": [
+          0.0,
+          0.3903430336530645
+        ]
+      }
+    }
+  },
+  "calibration": {
+    "mobilenetv2": {
+      "ece": 0.0036527430236741884,
+      "bins": [
+        {
+          "low": 0.55,
+          "high": 0.6,
+          "n": 1,
+          "accuracy": 1.0,
+          "confidence": 0.5698987543582916
+        },
+        {
+          "low": 0.75,
+          "high": 0.8,
+          "n": 1,
+          "accuracy": 1.0,
+          "confidence": 0.7818471789360046
+        },
+        {
+          "low": 0.8,
+          "high": 0.8500000000000001,
+          "n": 1,
+          "accuracy": 1.0,
+          "confidence": 0.8271149098873138
+        },
+        {
+          "low": 0.8500000000000001,
+          "high": 0.9,
+          "n": 2,
+          "accuracy": 1.0,
+          "confidence": 0.8851753063499928
+        },
+        {
+          "low": 0.9,
+          "high": 0.95,
+          "n": 2,
+          "accuracy": 1.0,
+          "confidence": 0.9177252948284149
+        },
+        {
+          "low": 0.95,
+          "high": 1.0,
+          "n": 448,
+          "accuracy": 1.0,
+          "confidence": 0.9990029908006469
+        }
+      ],
+      "roc_auc": 1.0,
+      "pr_auc_diseased": 1.0,
+      "mean_confidence_correct": 0.9963472569763259,
+      "mean_confidence_wrong": null,
+      "confidently_wrong": 0,
+      "wrong_low_confidence": 0,
+      "argmax_matches_threshold_0_5": true
+    },
+    "resnet18": {
+      "ece": 0.0010941955539788453,
+      "bins": [
+        {
+          "low": 0.8500000000000001,
+          "high": 0.9,
+          "n": 1,
+          "accuracy": 1.0,
+          "confidence": 0.8669213503599167
+        },
+        {
+          "low": 0.9,
+          "high": 0.95,
+          "n": 3,
+          "accuracy": 1.0,
+          "confidence": 0.9218057480951151
+        },
+        {
+          "low": 0.95,
+          "high": 1.0,
+          "n": 451,
+          "accuracy": 1.0,
+          "confidence": 0.9997113135882358
+        }
+      ],
+      "roc_auc": 1.0,
+      "pr_auc_diseased": 1.0,
+      "mean_confidence_correct": 0.9989058044460213,
+      "mean_confidence_wrong": null,
+      "confidently_wrong": 0,
+      "wrong_low_confidence": 0,
+      "argmax_matches_threshold_0_5": true
+    },
+    "vgg16": {
+      "ece": 0.009911721589614642,
+      "bins": [
+        {
+          "low": 0.65,
+          "high": 0.7,
+          "n": 1,
+          "accuracy": 1.0,
+          "confidence": 0.6794183850288391
+        },
+        {
+          "low": 0.8500000000000001,
+          "high": 0.9,
+          "n": 2,
+          "accuracy": 1.0,
+          "confidence": 0.8671551495790482
+        },
+        {
+          "low": 0.9,
+          "high": 0.95,
+          "n": 1,
+          "accuracy": 0.0,
+          "confidence": 0.9379171133041382
+        },
+        {
+          "low": 0.95,
+          "high": 1.0,
+          "n": 451,
+          "accuracy": 0.9933481152993349,
+          "confidence": 0.9999681704970232
+        }
+      ],
+      "roc_auc": 0.9997294685990339,
+      "pr_auc_diseased": 0.9997406465396474,
+      "mean_confidence_correct": 0.9986845562440381,
+      "mean_confidence_wrong": 0.9826389563968405,
+      "confidently_wrong": 4,
+      "wrong_low_confidence": 0,
+      "argmax_matches_threshold_0_5": true
+    }
+  },
+  "threshold_sweep": {
+    "mobilenetv2": [
+      {
+        "threshold": 0.05,
+        "accuracy": 0.9934065934065934,
+        "diseased_recall": 1.0,
+        "healthy_recall": 0.9866666666666667,
+        "false_negatives": 0,
+        "false_positives": 3
+      },
+      {
+        "threshold": 0.1,
+        "accuracy": 0.9934065934065934,
+        "diseased_recall": 1.0,
+        "healthy_recall": 0.9866666666666667,
+        "false_negatives": 0,
+        "false_positives": 3
+      },
+      {
+        "threshold": 0.15,
+        "accuracy": 0.9956043956043956,
+        "diseased_recall": 1.0,
+        "healthy_recall": 0.9911111111111112,
+        "false_negatives": 0,
+        "false_positives": 2
+      },
+      {
+        "threshold": 0.2,
+        "accuracy": 0.9978021978021978,
+        "diseased_recall": 1.0,
+        "healthy_recall": 0.9955555555555555,
+        "false_negatives": 0,
+        "false_positives": 1
+      },
+      {
+        "threshold": 0.25,
+        "accuracy": 0.9978021978021978,
+        "diseased_recall": 1.0,
+        "healthy_recall": 0.9955555555555555,
+        "false_negatives": 0,
+        "false_positives": 1
+      },
+      {
+        "threshold": 0.3,
+        "accuracy": 0.9978021978021978,
+        "diseased_recall": 1.0,
+        "healthy_recall": 0.9955555555555555,
+        "false_negatives": 0,
+        "false_positives": 1
+      },
+      {
+        "threshold": 0.35,
+        "accuracy": 0.9978021978021978,
+        "diseased_recall": 1.0,
+        "healthy_recall": 0.9955555555555555,
+        "false_negatives": 0,
+        "false_positives": 1
+      },
+      {
+        "threshold": 0.4,
+        "accuracy": 0.9978021978021978,
+        "diseased_recall": 1.0,
+        "healthy_recall": 0.9955555555555555,
+        "false_negatives": 0,
+        "false_positives": 1
+      },
+      {
+        "threshold": 0.45,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.5,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.55,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.6,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.65,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.7,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.75,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.8,
+        "accuracy": 0.9978021978021978,
+        "diseased_recall": 0.9956521739130435,
+        "healthy_recall": 1.0,
+        "false_negatives": 1,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.85,
+        "accuracy": 0.9978021978021978,
+        "diseased_recall": 0.9956521739130435,
+        "healthy_recall": 1.0,
+        "false_negatives": 1,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.9,
+        "accuracy": 0.9956043956043956,
+        "diseased_recall": 0.991304347826087,
+        "healthy_recall": 1.0,
+        "false_negatives": 2,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.95,
+        "accuracy": 0.9912087912087912,
+        "diseased_recall": 0.9826086956521739,
+        "healthy_recall": 1.0,
+        "false_negatives": 4,
+        "false_positives": 0
+      }
+    ],
+    "resnet18": [
+      {
+        "threshold": 0.05,
+        "accuracy": 0.9912087912087912,
+        "diseased_recall": 1.0,
+        "healthy_recall": 0.9822222222222222,
+        "false_negatives": 0,
+        "false_positives": 4
+      },
+      {
+        "threshold": 0.1,
+        "accuracy": 0.9978021978021978,
+        "diseased_recall": 1.0,
+        "healthy_recall": 0.9955555555555555,
+        "false_negatives": 0,
+        "false_positives": 1
+      },
+      {
+        "threshold": 0.15,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.2,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.25,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.3,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.35,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.4,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.45,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.5,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.55,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.6,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.65,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.7,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.75,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.8,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.85,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.9,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      },
+      {
+        "threshold": 0.95,
+        "accuracy": 1.0,
+        "diseased_recall": 1.0,
+        "healthy_recall": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0
+      }
+    ],
+    "vgg16": [
+      {
+        "threshold": 0.05,
+        "accuracy": 0.9868131868131869,
+        "diseased_recall": 0.991304347826087,
+        "healthy_recall": 0.9822222222222222,
+        "false_negatives": 2,
+        "false_positives": 4
+      },
+      {
+        "threshold": 0.1,
+        "accuracy": 0.9868131868131869,
+        "diseased_recall": 0.991304347826087,
+        "healthy_recall": 0.9822222222222222,
+        "false_negatives": 2,
+        "false_positives": 4
+      },
+      {
+        "threshold": 0.15,
+        "accuracy": 0.989010989010989,
+        "diseased_recall": 0.991304347826087,
+        "healthy_recall": 0.9866666666666667,
+        "false_negatives": 2,
+        "false_positives": 3
+      },
+      {
+        "threshold": 0.2,
+        "accuracy": 0.989010989010989,
+        "diseased_recall": 0.991304347826087,
+        "healthy_recall": 0.9866666666666667,
+        "false_negatives": 2,
+        "false_positives": 3
+      },
+      {
+        "threshold": 0.25,
+        "accuracy": 0.989010989010989,
+        "diseased_recall": 0.991304347826087,
+        "healthy_recall": 0.9866666666666667,
+        "false_negatives": 2,
+        "false_positives": 3
+      },
+      {
+        "threshold": 0.3,
+        "accuracy": 0.989010989010989,
+        "diseased_recall": 0.991304347826087,
+        "healthy_recall": 0.9866666666666667,
+        "false_negatives": 2,
+        "false_positives": 3
+      },
+      {
+        "threshold": 0.35,
+        "accuracy": 0.9912087912087912,
+        "diseased_recall": 0.991304347826087,
+        "healthy_recall": 0.9911111111111112,
+        "false_negatives": 2,
+        "false_positives": 2
+      },
+      {
+        "threshold": 0.4,
+        "accuracy": 0.9912087912087912,
+        "diseased_recall": 0.991304347826087,
+        "healthy_recall": 0.9911111111111112,
+        "false_negatives": 2,
+        "false_positives": 2
+      },
+      {
+        "threshold": 0.45,
+        "accuracy": 0.9912087912087912,
+        "diseased_recall": 0.991304347826087,
+        "healthy_recall": 0.9911111111111112,
+        "false_negatives": 2,
+        "false_positives": 2
+      },
+      {
+        "threshold": 0.5,
+        "accuracy": 0.9912087912087912,
+        "diseased_recall": 0.991304347826087,
+        "healthy_recall": 0.9911111111111112,
+        "false_negatives": 2,
+        "false_positives": 2
+      },
+      {
+        "threshold": 0.55,
+        "accuracy": 0.9912087912087912,
+        "diseased_recall": 0.991304347826087,
+        "healthy_recall": 0.9911111111111112,
+        "false_negatives": 2,
+        "false_positives": 2
+      },
+      {
+        "threshold": 0.6,
+        "accuracy": 0.9912087912087912,
+        "diseased_recall": 0.991304347826087,
+        "healthy_recall": 0.9911111111111112,
+        "false_negatives": 2,
+        "false_positives": 2
+      },
+      {
+        "threshold": 0.65,
+        "accuracy": 0.9912087912087912,
+        "diseased_recall": 0.991304347826087,
+        "healthy_recall": 0.9911111111111112,
+        "false_negatives": 2,
+        "false_positives": 2
+      },
+      {
+        "threshold": 0.7,
+        "accuracy": 0.9912087912087912,
+        "diseased_recall": 0.991304347826087,
+        "healthy_recall": 0.9911111111111112,
+        "false_negatives": 2,
+        "false_positives": 2
+      },
+      {
+        "threshold": 0.75,
+        "accuracy": 0.9912087912087912,
+        "diseased_recall": 0.991304347826087,
+        "healthy_recall": 0.9911111111111112,
+        "false_negatives": 2,
+        "false_positives": 2
+      },
+      {
+        "threshold": 0.8,
+        "accuracy": 0.9912087912087912,
+        "diseased_recall": 0.991304347826087,
+        "healthy_recall": 0.9911111111111112,
+        "false_negatives": 2,
+        "false_positives": 2
+      },
+      {
+        "threshold": 0.85,
+        "accuracy": 0.9912087912087912,
+        "diseased_recall": 0.991304347826087,
+        "healthy_recall": 0.9911111111111112,
+        "false_negatives": 2,
+        "false_positives": 2
+      },
+      {
+        "threshold": 0.9,
+        "accuracy": 0.989010989010989,
+        "diseased_recall": 0.9869565217391304,
+        "healthy_recall": 0.9911111111111112,
+        "false_negatives": 3,
+        "false_positives": 2
+      },
+      {
+        "threshold": 0.95,
+        "accuracy": 0.9912087912087912,
+        "diseased_recall": 0.9869565217391304,
+        "healthy_recall": 0.9955555555555555,
+        "false_negatives": 3,
+        "false_positives": 1
+      }
+    ]
+  },
+  "figures": [
+    "C:\\Users\\chris\\Thesis-DS16\\outputs\\runs\\corn-final\\error_analysis\\reliability.png",
+    "C:\\Users\\chris\\Thesis-DS16\\outputs\\runs\\corn-final\\error_analysis\\confidence_histogram.png",
+    null,
+    null,
+    "C:\\Users\\chris\\Thesis-DS16\\outputs\\runs\\corn-final\\error_analysis\\errors_vgg16.png",
+    "C:\\Users\\chris\\Thesis-DS16\\outputs\\runs\\corn-final\\error_analysis\\gradcam_errors_vgg16.png"
+  ],
+  "near_duplicates": {
+    "threshold_bits": 4,
+    "image_source": "cache (resized + blurred)",
+    "n_test": 455,
+    "n_near_dup": 14,
+    "share": 0.03076923076923077,
+    "n_near_dup_same_label": 14,
+    "accuracy": {
+      "mobilenetv2": {
+        "near_dup": 1.0,
+        "rest": 1.0
+      },
+      "resnet18": {
+        "near_dup": 1.0,
+        "rest": 1.0
+      },
+      "vgg16": {
+        "near_dup": 1.0,
+        "rest": 0.9909297052154195
+      }
+    },
+    "pairs": [
+      {
+        "test_index": 22,
+        "test_file": "corn/Corn Disease detection/Healthy corn/20200610_063738.jpg",
+        "distance": 3,
+        "train_index": 21,
+        "train_file": "corn/Corn Disease detection/Healthy corn/20200610_063737.jpg",
+        "same_label": true
+      },
+      {
+        "test_index": 200,
+        "test_file": "corn/Corn Disease detection/Healthy corn/20200610_065342.jpg",
+        "distance": 3,
+        "train_index": 201,
+        "train_file": "corn/Corn Disease detection/Healthy corn/20200610_065343.jpg",
+        "same_label": true
+      },
+      {
+        "test_index": 666,
+        "test_file": "corn/Corn Disease detection/Healthy corn/20200727_084709.jpg",
+        "distance": 4,
+        "train_index": 665,
+        "train_file": "corn/Corn Disease detection/Healthy corn/20200727_084708.jpg",
+        "same_label": true
+      },
+      {
+        "test_index": 926,
+        "test_file": "corn/Corn Disease detection/Healthy corn/20200727_091354.jpg",
+        "distance": 2,
+        "train_index": 925,
+        "train_file": "corn/Corn Disease detection/Healthy corn/20200727_091353.jpg",
+        "same_label": true
+      },
+      {
+        "test_index": 971,
+        "test_file": "corn/Corn Disease detection/Healthy corn/20200727_091557(0).jpg",
+        "distance": 4,
+        "train_index": 972,
+        "train_file": "corn/Corn Disease detection/Healthy corn/20200727_091557.jpg",
+        "same_label": true
+      },
+      {
+        "test_index": 1756,
+        "test_file": "corn/Corn Disease detection/Healthy corn/20200727_095406.jpg",
+        "distance": 4,
+        "train_index": 1755,
+        "train_file": "corn/Corn Disease detection/Healthy corn/20200727_095406(0).jpg",
+        "same_label": true
+      },
+      {
+        "test_index": 2054,
+        "test_file": "corn/Corn Disease detection/Infected/20200612_104257.jpg",
+        "distance": 1,
+        "train_index": 2055,
+        "train_file": "corn/Corn Disease detection/Infected/20200612_104259.jpg",
+        "same_label": true
+      },
+      {
+        "test_index": 2070,
+        "test_file": "corn/Corn Disease detection/Infected/20200612_104349.jpg",
+        "distance": 0,
+        "train_index": 2068,
+        "train_file": "corn/Corn Disease detection/Infected/20200612_104348(0).jpg",
+        "same_label": true
+      },
+      {
+        "test_index": 2073,
+        "test_file": "corn/Corn Disease detection/Infected/20200612_104350.jpg",
+        "distance": 1,
+        "train_index": 2072,
+        "train_file": "corn/Corn Disease detection/Infected/20200612_104350(1).jpg",
+        "same_label": true
+      },
+      {
+        "test_index": 2074,
+        "test_file": "corn/Corn Disease detection/Infected/20200612_104352.jpg",
+        "distance": 4,
+        "train_index": 2075,
+        "train_file": "corn/Corn Disease detection/Infected/20200612_104353.jpg",
+        "same_label": true
+      },
+      {
+        "test_index": 2101,
+        "test_file": "corn/Corn Disease detection/Infected/20200612_104425.jpg",
+        "distance": 2,
+        "train_index": 2099,
+        "train_file": "corn/Corn Disease detection/Infected/20200612_104424(0).jpg",
+        "same_label": true
+      },
+      {
+        "test_index": 2135,
+        "test_file": "corn/Corn Disease detection/Infected/20200612_104636.jpg",
+        "distance": 4,
+        "train_index": 2137,
+        "train_file": "corn/Corn Disease detection/Infected/20200612_104638.jpg",
+        "same_label": true
+      },
+      {
+        "test_index": 2187,
+        "test_file": "corn/Corn Disease detection/Infected/20200612_104836(1).jpg",
+        "distance": 1,
+        "train_index": 2190,
+        "train_file": "corn/Corn Disease detection/Infected/20200612_104837.jpg",
+        "same_label": true
+      },
+      {
+        "test_index": 3594,
+        "test_file": "corn/Corn Disease detection/Infected/20200701_092638.jpg",
+        "distance": 1,
+        "train_index": 3595,
+        "train_file": "corn/Corn Disease detection/Infected/20200701_092639.jpg",
+        "same_label": true
+      }
+    ]
+  },
+  "image_properties": {
+    "wrong": {
+      "n": 4,
+      "brightness": 101.18495178222656,
+      "contrast": 31.54924726486206,
+      "sharpness": 10.176042437553406
+    },
+    "correct": {
+      "n": 451,
+      "brightness": 106.7991974147619,
+      "contrast": 36.32643372309446,
+      "sharpness": 14.417302247954577
+    }
+  },
+  "model_checks": {
+    "checkpoint_tag": "corn-abl-A-s42",
+    "target_diseased_recall": 0.99,
+    "models": {
+      "mobilenetv2": {
+        "default_0.5": {
+          "threshold": 0.5,
+          "accuracy": 1.0,
+          "diseased_recall": 1.0,
+          "healthy_recall": 1.0,
+          "false_negatives": 0,
+          "false_positives": 0
+        },
+        "validation_chosen": {
+          "threshold": 0.570682168006897,
+          "accuracy": 1.0,
+          "diseased_recall": 1.0,
+          "healthy_recall": 1.0,
+          "false_negatives": 0,
+          "false_positives": 0
+        }
+      },
+      "resnet18": {
+        "default_0.5": {
+          "threshold": 0.5,
+          "accuracy": 1.0,
+          "diseased_recall": 1.0,
+          "healthy_recall": 1.0,
+          "false_negatives": 0,
+          "false_positives": 0
+        },
+        "validation_chosen": {
+          "threshold": 0.9420773386955261,
+          "accuracy": 1.0,
+          "diseased_recall": 1.0,
+          "healthy_recall": 1.0,
+          "false_negatives": 0,
+          "false_positives": 0
+        }
+      },
+      "vgg16": {
+        "default_0.5": {
+          "threshold": 0.5,
+          "accuracy": 0.9912087912087912,
+          "diseased_recall": 0.991304347826087,
+          "healthy_recall": 0.9911111111111112,
+          "false_negatives": 2,
+          "false_positives": 2
+        },
+        "validation_chosen": {
+          "threshold": 0.9988766312599182,
+          "accuracy": 0.9912087912087912,
+          "diseased_recall": 0.9826086956521739,
+          "healthy_recall": 1.0,
+          "false_negatives": 4,
+          "false_positives": 0
+        }
+      }
+    }
+  }
+}

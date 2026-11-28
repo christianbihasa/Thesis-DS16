@@ -1,0 +1,182 @@
+{
+  "learning_rate": 0.0001,
+  "rates": [
+    1e-06,
+    1e-05,
+    0.0001,
+    0.001
+  ],
+  "incomplete_rates": [],
+  "ranks": {
+    "1e-06": {
+      "mobilenetv2": 4,
+      "resnet18": 4,
+      "vgg16": 3
+    },
+    "1e-05": {
+      "mobilenetv2": 3,
+      "resnet18": 2,
+      "vgg16": 2
+    },
+    "0.0001": {
+      "mobilenetv2": 1,
+      "resnet18": 1,
+      "vgg16": 1
+    },
+    "0.001": {
+      "mobilenetv2": 2,
+      "resnet18": 3,
+      "vgg16": 4
+    }
+  },
+  "mean_rank": {
+    "1e-06": 3.6666666666666665,
+    "1e-05": 2.3333333333333335,
+    "0.0001": 1.0,
+    "0.001": 3.0
+  },
+  "mean_best_val_loss": {
+    "1e-06": 0.07405255532928808,
+    "1e-05": 0.020773107925161318,
+    "0.0001": 0.003704158314982667,
+    "0.001": 0.10735152946351229
+  },
+  "per_model_best": {
+    "mobilenetv2": 0.0001,
+    "resnet18": 0.0001,
+    "vgg16": 0.0001
+  },
+  "all_models_agree": true,
+  "runs": {
+    "1e-06": {
+      "mobilenetv2": {
+        "tag": "corn-lr-0.000001",
+        "best_val_loss": 0.08248315170604227,
+        "best_epoch": 25,
+        "val_acc_at_best": 0.9801762114537445,
+        "epochs_run": 25,
+        "stopped_by": "epoch_cap",
+        "failed_gates": [],
+        "train_seconds": 231.00652742385864
+      },
+      "resnet18": {
+        "tag": "corn-lr-0.000001",
+        "best_val_loss": 0.08042194687305962,
+        "best_epoch": 25,
+        "val_acc_at_best": 0.9669603524229075,
+        "epochs_run": 25,
+        "stopped_by": "epoch_cap",
+        "failed_gates": [],
+        "train_seconds": 171.6909122467041
+      },
+      "vgg16": {
+        "tag": "corn-lr-0.000001",
+        "best_val_loss": 0.059252567408762315,
+        "best_epoch": 14,
+        "val_acc_at_best": 0.9801762114537445,
+        "epochs_run": 19,
+        "stopped_by": "early_stop",
+        "failed_gates": [],
+        "train_seconds": 1329.6411430835724
+      }
+    },
+    "1e-05": {
+      "mobilenetv2": {
+        "tag": "corn-lr-0.00001",
+        "best_val_loss": 0.012751956529800455,
+        "best_epoch": 25,
+        "val_acc_at_best": 0.9955947136563876,
+        "epochs_run": 25,
+        "stopped_by": "epoch_cap",
+        "failed_gates": [],
+        "train_seconds": 231.60885429382324
+      },
+      "resnet18": {
+        "tag": "corn-lr-0.00001",
+        "best_val_loss": 0.02332124078278594,
+        "best_epoch": 19,
+        "val_acc_at_best": 0.9955947136563876,
+        "epochs_run": 24,
+        "stopped_by": "early_stop",
+        "failed_gates": [],
+        "train_seconds": 164.75860452651978
+      },
+      "vgg16": {
+        "tag": "corn-lr-0.00001",
+        "best_val_loss": 0.02624612646289756,
+        "best_epoch": 9,
+        "val_acc_at_best": 0.9889867841409692,
+        "epochs_run": 14,
+        "stopped_by": "early_stop",
+        "failed_gates": [],
+        "train_seconds": 960.9912230968475
+      }
+    },
+    "0.0001": {
+      "mobilenetv2": {
+        "tag": "corn-lr-0.0001",
+        "best_val_loss": 0.0063313855148548264,
+        "best_epoch": 10,
+        "val_acc_at_best": 0.9977973568281938,
+        "epochs_run": 15,
+        "stopped_by": "early_stop",
+        "failed_gates": [],
+        "train_seconds": 146.46137380599976
+      },
+      "resnet18": {
+        "tag": "corn-lr-0.0001",
+        "best_val_loss": 0.0026785544625438323,
+        "best_epoch": 7,
+        "val_acc_at_best": 1.0,
+        "epochs_run": 12,
+        "stopped_by": "early_stop",
+        "failed_gates": [],
+        "train_seconds": 81.05702805519104
+      },
+      "vgg16": {
+        "tag": "corn-lr-0.0001",
+        "best_val_loss": 0.0021025349675493415,
+        "best_epoch": 25,
+        "val_acc_at_best": 1.0,
+        "epochs_run": 25,
+        "stopped_by": "epoch_cap",
+        "failed_gates": [],
+        "train_seconds": 1763.7965269088745
+      }
+    },
+    "0.001": {
+      "mobilenetv2": {
+        "tag": "corn-lr-0.001",
+        "best_val_loss": 0.0101176584267677,
+        "best_epoch": 5,
+        "val_acc_at_best": 0.9955947136563876,
+        "epochs_run": 10,
+        "stopped_by": "early_stop",
+        "failed_gates": [],
+        "train_seconds": 109.74586319923401
+      },
+      "resnet18": {
+        "tag": "corn-lr-0.001",
+        "best_val_loss": 0.032371277927312314,
+        "best_epoch": 6,
+        "val_acc_at_best": 0.986784140969163,
+        "epochs_run": 11,
+        "stopped_by": "early_stop",
+        "failed_gates": [],
+        "train_seconds": 73.99698615074158
+      },
+      "vgg16": {
+        "tag": "corn-lr-0.001",
+        "best_val_loss": 0.27956565203645684,
+        "best_epoch": 8,
+        "val_acc_at_best": 0.8788546255506607,
+        "epochs_run": 13,
+        "stopped_by": "early_stop",
+        "failed_gates": [
+          "G2_learned"
+        ],
+        "train_seconds": 852.437267780304
+      }
+    }
+  }
+}
