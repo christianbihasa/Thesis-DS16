@@ -160,7 +160,7 @@ Py -m src.module3_statistics.thesis_tables --tag corn-final
 
 # ---------------------------------------------------------------------------------------------
 Log "8. Commit the results"
-git add -f datasets/manifest.csv $Reports outputs/runs/corn-final outputs/runs/corn-final-s43 outputs/runs/corn-final-s44
+git add -f datasets/manifest.csv $Reports
 foreach ($d in Get-ChildItem -Directory outputs\runs -Filter "corn-*") { git add -f $d.FullName }
 git commit -m "exp(corn): corn-only re-run -- LR sweep, ablation (config $W, lr $LR), final benchmark, statistics, error analysis"
 if (-not $NoPush) { git push -u origin HEAD }
