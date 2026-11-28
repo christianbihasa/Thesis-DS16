@@ -151,6 +151,26 @@ def ablation_section():
     return L
 
 
+def config_section():
+    """Table III.2 from the two decisions (kept in step with CONFIGS in train_all.py, which needs torch)."""
+    lr = read_json(os.path.join(REPORTS, "lr_sweep", "decision.json"))
+    ab = read_json(os.path.join(REPORTS, "ablation", "decision.json"))
+    if not (lr and ab):
+        return ["## Table III.2: Final training configuration -- not decided yet", ""]
+    w, rate = ab["winner"], float(lr["learning_rate"])
+    optimizer = (f"AdamW, learning rate {rate:g}, weight decay 1e-2" if w == "C"
+                 else f"Adam, learning rate {rate:g}, no weight decay")
+    schedule = ("Constant learning rate" if w == "A"
+                else "ReduceLROnPlateau on validation loss (factor 0.1, patience 1, minimum 1e-6)")
+    augment = ("Random horizontal and vertical flips, rotation up to ±15°, color jitter (training images only)"
+               if w == "C" else "None")
+    L = [f"## Table III.2: Final training configuration (configuration {w})", ""]
+    L += table(["Setting", "Value"], [["Optimizer", optimizer], ["Batch size", "32"],
+                                      ["Learning-rate schedule", schedule], ["Augmentation", augment]])
+    L += ["", f"Placeholders: [[CONFIG]] = {w}; [[T32_OPTIMIZER]] = {optimizer}; [[T32_SCHEDULE]] = {schedule}", ""]
+    return L
+
+
 def training_section(pm):
     L = ["## Training results of the final models (new table: training results)", ""]
     rows, ok = [], False
@@ -315,7 +335,7 @@ def main(tag):
     st = read_json(os.path.join(base, "statistical_reports", "results.json"))
     L = [f"# Thesis tables and numbers (run `{tag}`)", "",
          f"Generated {time.strftime('%Y-%m-%d %H:%M')} by `python -m src.module3_statistics.thesis_tables`.", ""]
-    L += dataset_section() + lr_section() + ablation_section()
+    L += dataset_section() + config_section() + lr_section() + ablation_section()
     if pm:
         L += training_section(pm) + results_section(pm, st) + error_section(tag)
     else:
