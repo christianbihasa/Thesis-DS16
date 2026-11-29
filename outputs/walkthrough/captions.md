@@ -27,7 +27,7 @@ Figures and console screenshots are 6.5 in wide at 300 dpi: insert them at 100% 
 | `10_M2-3_console.png` | 6.5 x 3.8 | Console output of step M2.3, Full fine-tuning runs, seed 42 (saved logs) |
 | `11_M2-4_fig_cv_folds.png` | 6.5 x 2.6 | Module 2 5-fold cross-validation: held-out accuracy of each model in each fold (model retrained per fold; mean ± SD in the legend) |
 | `11_M2-4_console.png` | 6.5 x 3.1 | Console output of step M2.4, 5-fold cross-validation, model retrained per fold (saved logs) |
-| `12_M2-5_console.png` | 6.5 x 4.2 | Console output of step M2.5, Sanity gates G1-G4 (recomputed now from the training histories) |
+| `12_M2-5_console.png` | 6.5 x 3.8 | Console output of step M2.5, Sanity gates G1-G4 (recomputed now from the training histories) |
 | `13_M2-6_console.png` | 6.5 x 3.4 | Console output of step M2.6, Retraining with two extra seeds (43, 44) (saved logs) |
 | `14_M2-7_console.png` | 6.5 x 3.9 | Console output of step M2.7, Model profile: parameters, file size, FLOPs, CPU/GPU latency |
 | `15_M2-8_fig_confusion_matrices.png` | 6.5 x 2.5 | End of Module 2: confusion matrices of the three models on the 455-image holdout test set, computed in this run (counts, with each true class's share in brackets) |

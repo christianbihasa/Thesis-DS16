@@ -266,8 +266,8 @@
     },
     {
       "model": "vgg16",
-      "accuracy": 0.9912087912087912,
-      "f1": 0.991207729468599,
+      "accuracy": 0.989010989010989,
+      "f1": 0.9890101396557638,
       "params": 134268738,
       "size_mb": 512.2061052322388,
       "latency_ms_mean": 4.990150499979791,
@@ -290,19 +290,19 @@
       {
         "model_a": "mobilenetv2",
         "model_b": "vgg16",
-        "only_a_correct": 4,
+        "only_a_correct": 5,
         "only_b_correct": 0,
-        "p_value": 0.125,
-        "p_holm": 0.375,
+        "p_value": 0.0625,
+        "p_holm": 0.1875,
         "reject": false
       },
       {
         "model_a": "resnet18",
         "model_b": "vgg16",
-        "only_a_correct": 4,
+        "only_a_correct": 5,
         "only_b_correct": 0,
-        "p_value": 0.125,
-        "p_holm": 0.375,
+        "p_value": 0.0625,
+        "p_holm": 0.1875,
         "reject": false
       }
     ]

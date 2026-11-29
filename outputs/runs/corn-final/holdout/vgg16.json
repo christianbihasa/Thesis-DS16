@@ -3,31 +3,31 @@
   "checkpoint": {
     "tag": "corn-abl-A-s42",
     "path": "C:\\Users\\chris\\Thesis-DS16\\saved_models\\corn-abl-A-s42\\vgg16_best.pth",
-    "sha256": "17e6c47ba164be486cd6d8e68bcc013be088d9b691d1d738c9e0f40fa1c11de2"
+    "sha256": "285122bb8573fdbf7d654cdd8864f905f51e8883c11e261390004a29d753c9f7"
   },
   "test_metrics": {
-    "accuracy": 0.9912087912087912,
-    "macro_accuracy": 0.9912087912087912,
-    "precision": 0.991207729468599,
-    "recall": 0.991207729468599,
-    "f1": 0.991207729468599,
-    "specificity": 0.991207729468599
+    "accuracy": 0.989010989010989,
+    "macro_accuracy": 0.989010989010989,
+    "precision": 0.9889960196313328,
+    "recall": 0.9890338164251208,
+    "f1": 0.9890101396557638,
+    "specificity": 0.9890338164251208
   },
   "per_class": {
     "precision": [
-      0.9911111111111112,
-      0.991304347826087
+      0.9867256637168141,
+      0.9912663755458515
     ],
     "recall": [
       0.9911111111111112,
-      0.991304347826087
+      0.9869565217391304
     ],
     "f1": [
-      0.9911111111111112,
-      0.991304347826087
+      0.9889135254988913,
+      0.9891067538126361
     ],
     "specificity": [
-      0.991304347826087,
+      0.9869565217391304,
       0.9911111111111112
     ]
   },
@@ -37,8 +37,8 @@
       2
     ],
     [
-      2,
-      228
+      3,
+      227
     ]
   ],
   "confusion_matrix_normalized": [
@@ -47,14 +47,14 @@
       0.008888888888888889
     ],
     [
-      0.008695652173913044,
-      0.991304347826087
+      0.013043478260869565,
+      0.9869565217391304
     ]
   ],
   "confusion_matrix_plot": "C:\\Users\\chris\\Thesis-DS16\\outputs\\runs\\corn-final\\confusion_matrices\\vgg16_confusion_matrix.png",
   "accuracy_wilson_ci": {
-    "low": 0.9776165898151524,
-    "high": 0.9965761109684063,
+    "low": 0.9745366264739435,
+    "high": 0.9952972702792637,
     "confidence": 0.95,
     "method": "wilson"
   },
@@ -73,23 +73,23 @@
           "confidence": 0.95,
           "method": "wilson"
         },
-        "healthy_recall": 0.990990990990991,
-        "diseased_recall": 0.9901960784313726
+        "healthy_recall": 0.9954954954954955,
+        "diseased_recall": 0.9852941176470589
       },
       "TARI (Zenodo)": {
         "n": 29,
         "n_healthy": 3,
         "n_diseased": 26,
-        "correct": 29,
-        "errors": 0,
-        "accuracy": 1.0,
+        "correct": 28,
+        "errors": 1,
+        "accuracy": 0.9655172413793104,
         "accuracy_wilson_ci": {
-          "low": 0.8830302015002592,
-          "high": 1.0,
+          "low": 0.8282447812067972,
+          "high": 0.9938867857072375,
           "confidence": 0.95,
           "method": "wilson"
         },
-        "healthy_recall": 1.0,
+        "healthy_recall": 0.6666666666666666,
         "diseased_recall": 1.0
       }
     },
@@ -98,48 +98,48 @@
         "n": 222,
         "n_healthy": 222,
         "n_diseased": 0,
-        "correct": 220,
-        "errors": 2,
-        "accuracy": 0.990990990990991,
+        "correct": 221,
+        "errors": 1,
+        "accuracy": 0.9954954954954955,
         "accuracy_wilson_ci": {
-          "low": 0.9677530043727337,
-          "high": 0.9975259180109556,
+          "low": 0.9749302910093562,
+          "high": 0.9992044013044588,
           "confidence": 0.95,
           "method": "wilson"
         },
-        "healthy_recall": 0.990990990990991,
+        "healthy_recall": 0.9954954954954955,
         "diseased_recall": null
       },
       "Acharya (Kaggle) | Infected": {
         "n": 204,
         "n_healthy": 0,
         "n_diseased": 204,
-        "correct": 202,
-        "errors": 2,
-        "accuracy": 0.9901960784313726,
+        "correct": 201,
+        "errors": 3,
+        "accuracy": 0.9852941176470589,
         "accuracy_wilson_ci": {
-          "low": 0.9649646409719539,
-          "high": 0.9973072807842391,
+          "low": 0.9576629121720336,
+          "high": 0.9949862903665977,
           "confidence": 0.95,
           "method": "wilson"
         },
         "healthy_recall": null,
-        "diseased_recall": 0.9901960784313726
+        "diseased_recall": 0.9852941176470589
       },
       "TARI (Zenodo) | Healthy": {
         "n": 3,
         "n_healthy": 3,
         "n_diseased": 0,
-        "correct": 3,
-        "errors": 0,
-        "accuracy": 1.0,
+        "correct": 2,
+        "errors": 1,
+        "accuracy": 0.6666666666666666,
         "accuracy_wilson_ci": {
-          "low": 0.43850296824495444,
-          "high": 1.0,
+          "low": 0.2076596008020477,
+          "high": 0.9385080552796037,
           "confidence": 0.95,
           "method": "wilson"
         },
-        "healthy_recall": 1.0,
+        "healthy_recall": 0.6666666666666666,
         "diseased_recall": null
       },
       "TARI (Zenodo) | ZEAMX Maize lethal necrosis": {
@@ -196,7 +196,7 @@
     "G5_both_classes": {
       "passed": true,
       "blocking": true,
-      "detail": "healthy recall 0.9911, diseased recall 0.9913 (both >= 0.80)"
+      "detail": "healthy recall 0.9911, diseased recall 0.9870 (both >= 0.80)"
     },
     "G6_same_test_set": {
       "passed": true,
@@ -665,9 +665,9 @@
     "y_pred": [
       1,
       1,
-      0,
       1,
       1,
+      1,
       0,
       1,
       0,
@@ -678,9 +678,9 @@
       0,
       0,
       0,
-      1,
       1,
       1,
+      0,
       1,
       0,
       1,
@@ -700,7 +700,7 @@
       1,
       1,
       1,
-      0,
+      1,
       0,
       1,
       0,
@@ -719,13 +719,13 @@
       1,
       0,
       0,
-      1,
       1,
       0,
       0,
+      0,
       1,
       1,
-      0,
+      1,
       0,
       1,
       1,
@@ -886,7 +886,7 @@
       0,
       1,
       0,
-      1,
+      0,
       1,
       1,
       1,
@@ -1001,7 +1001,7 @@
       1,
       0,
       1,
-      1,
+      0,
       0,
       1,
       0,
@@ -1145,8 +1145,8 @@
       "source": "Acharya (Kaggle)",
       "disease_status": "Healthy",
       "y_true": 0,
-      "y_pred": 0,
-      "p_diseased": 1.718824843739697e-12
+      "y_pred": 1,
+      "p_diseased": 0.8551343679428101
     },
     {
       "index": 2547,
@@ -1173,7 +1173,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 8.653737644824972e-19
+      "p_diseased": 5.1045251332022465e-14
     },
     {
       "index": 4047,
@@ -1191,7 +1191,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 7.116485629696234e-22
+      "p_diseased": 6.656250920809289e-17
     },
     {
       "index": 127,
@@ -1200,7 +1200,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 8.073003605060813e-19
+      "p_diseased": 0.00014708844537381083
     },
     {
       "index": 4394,
@@ -1236,7 +1236,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.9242127335949988e-10
+      "p_diseased": 4.0336456397227494e-11
     },
     {
       "index": 706,
@@ -1245,7 +1245,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.727610782534011e-19
+      "p_diseased": 2.7311472194924136e-07
     },
     {
       "index": 1592,
@@ -1254,7 +1254,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 9.718916771817021e-06
+      "p_diseased": 0.007537185680121183
     },
     {
       "index": 4080,
@@ -1280,8 +1280,8 @@
       "source": "Acharya (Kaggle)",
       "disease_status": "Healthy",
       "y_true": 0,
-      "y_pred": 1,
-      "p_diseased": 0.9948409199714661
+      "y_pred": 0,
+      "p_diseased": 0.3530566692352295
     },
     {
       "index": 2867,
@@ -1299,7 +1299,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.421223859767508e-10
+      "p_diseased": 8.524759323336184e-05
     },
     {
       "index": 4127,
@@ -1317,7 +1317,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 5.012958669318394e-15
+      "p_diseased": 7.22082615922659e-10
     },
     {
       "index": 4385,
@@ -1335,7 +1335,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.0096593660035023e-12
+      "p_diseased": 1.667125070525799e-05
     },
     {
       "index": 83,
@@ -1344,7 +1344,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.873512836278168e-18
+      "p_diseased": 2.170915669452711e-10
     },
     {
       "index": 4509,
@@ -1353,7 +1353,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.315537616619622e-07
+      "p_diseased": 0.19394554197788239
     },
     {
       "index": 3982,
@@ -1380,7 +1380,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 9.816796897946234e-13
+      "p_diseased": 2.4983854018501006e-05
     },
     {
       "index": 4492,
@@ -1389,7 +1389,7 @@
       "disease_status": "ZEAMX_SETOTU_Exserohilum turcicum",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 0.999998927116394
+      "p_diseased": 1.0
     },
     {
       "index": 3981,
@@ -1416,7 +1416,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.7443201814154203e-32
+      "p_diseased": 5.4360681345154015e-19
     },
     {
       "index": 3330,
@@ -1460,8 +1460,8 @@
       "source": "Acharya (Kaggle)",
       "disease_status": "Infected",
       "y_true": 1,
-      "y_pred": 0,
-      "p_diseased": 0.001205864711664617
+      "y_pred": 1,
+      "p_diseased": 0.9937878251075745
     },
     {
       "index": 1901,
@@ -1470,7 +1470,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.7440896723450038e-22
+      "p_diseased": 1.3406556975681383e-09
     },
     {
       "index": 3759,
@@ -1488,7 +1488,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 6.591619611251431e-12
+      "p_diseased": 2.119918685039579e-10
     },
     {
       "index": 926,
@@ -1497,7 +1497,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.2296027894199936e-16
+      "p_diseased": 2.4184305816646323e-13
     },
     {
       "index": 1111,
@@ -1506,7 +1506,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 8.390651454887044e-13
+      "p_diseased": 2.0192727698264967e-12
     },
     {
       "index": 3224,
@@ -1533,7 +1533,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.6545356878007438e-31
+      "p_diseased": 1.737476044232899e-29
     },
     {
       "index": 2070,
@@ -1542,7 +1542,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9999994039535522
     },
     {
       "index": 667,
@@ -1551,7 +1551,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.4485988635271497e-32
+      "p_diseased": 4.962137645395201e-16
     },
     {
       "index": 117,
@@ -1560,7 +1560,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 9.846634580974212e-20
+      "p_diseased": 9.00486542970702e-12
     },
     {
       "index": 1788,
@@ -1569,7 +1569,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.165306424330027e-19
+      "p_diseased": 2.621179965786591e-12
     },
     {
       "index": 1519,
@@ -1578,7 +1578,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.328798604547046e-05
+      "p_diseased": 1.9359711131983204e-06
     },
     {
       "index": 2591,
@@ -1587,7 +1587,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9979939460754395
     },
     {
       "index": 917,
@@ -1596,7 +1596,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 7.053616002394847e-08
+      "p_diseased": 0.0012281360104680061
     },
     {
       "index": 4391,
@@ -1614,7 +1614,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 5.025057414107565e-38
+      "p_diseased": 2.9582588459728874e-18
     },
     {
       "index": 674,
@@ -1623,7 +1623,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.898043523800673e-37
+      "p_diseased": 8.483625108528555e-30
     },
     {
       "index": 2394,
@@ -1640,8 +1640,8 @@
       "source": "Acharya (Kaggle)",
       "disease_status": "Healthy",
       "y_true": 0,
-      "y_pred": 1,
-      "p_diseased": 0.9379171133041382
+      "y_pred": 0,
+      "p_diseased": 0.21310506761074066
     },
     {
       "index": 43,
@@ -1650,7 +1650,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 5.734059821918847e-26
+      "p_diseased": 2.0430820934797672e-13
     },
     {
       "index": 1357,
@@ -1659,7 +1659,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.7940380004375385e-12
+      "p_diseased": 0.0004720944561995566
     },
     {
       "index": 4148,
@@ -1685,8 +1685,8 @@
       "source": "TARI (Zenodo)",
       "disease_status": "Healthy",
       "y_true": 0,
-      "y_pred": 0,
-      "p_diseased": 2.610757655929774e-05
+      "y_pred": 1,
+      "p_diseased": 0.9260912537574768
     },
     {
       "index": 942,
@@ -1695,7 +1695,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 5.360157456779646e-11
+      "p_diseased": 2.6271700370728013e-09
     },
     {
       "index": 2062,
@@ -1722,7 +1722,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.4716213565978928e-21
+      "p_diseased": 7.60832286061941e-09
     },
     {
       "index": 463,
@@ -1731,7 +1731,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 0.001955826999619603
+      "p_diseased": 4.3417527351152785e-09
     },
     {
       "index": 632,
@@ -1740,7 +1740,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.128972180155673e-25
+      "p_diseased": 3.0562790719323347e-24
     },
     {
       "index": 1599,
@@ -1749,7 +1749,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.4706267593425273e-16
+      "p_diseased": 2.592843025719482e-15
     },
     {
       "index": 939,
@@ -1758,7 +1758,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 5.984496221865995e-17
+      "p_diseased": 2.9083837560506254e-09
     },
     {
       "index": 821,
@@ -1767,7 +1767,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.4602923749388975e-20
+      "p_diseased": 2.7591200157939255e-11
     },
     {
       "index": 2119,
@@ -1776,7 +1776,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 0.9999996423721313
+      "p_diseased": 1.0
     },
     {
       "index": 429,
@@ -1785,7 +1785,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.5362280691988417e-07
+      "p_diseased": 2.1876774169982127e-08
     },
     {
       "index": 2560,
@@ -1812,7 +1812,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.893096348767111e-12
+      "p_diseased": 2.701009691463696e-07
     },
     {
       "index": 2022,
@@ -1821,7 +1821,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9999996423721313
     },
     {
       "index": 96,
@@ -1830,7 +1830,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.25332958444066e-22
+      "p_diseased": 9.813163229305258e-17
     },
     {
       "index": 557,
@@ -1839,7 +1839,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.6422859738796092e-09
+      "p_diseased": 5.243641135166399e-05
     },
     {
       "index": 593,
@@ -1848,7 +1848,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.8616226782341982e-07
+      "p_diseased": 0.005508020054548979
     },
     {
       "index": 2273,
@@ -1866,7 +1866,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.613516925678937e-25
+      "p_diseased": 4.984529363696519e-14
     },
     {
       "index": 188,
@@ -1875,7 +1875,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.8464998696335922e-31
+      "p_diseased": 3.3409155255592865e-16
     },
     {
       "index": 1591,
@@ -1884,7 +1884,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.5264113306656668e-09
+      "p_diseased": 2.2055170134649416e-08
     },
     {
       "index": 4059,
@@ -1911,7 +1911,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.373157074009129e-18
+      "p_diseased": 1.128178384046663e-10
     },
     {
       "index": 1124,
@@ -1920,7 +1920,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 7.236128022138358e-18
+      "p_diseased": 6.68832598194058e-08
     },
     {
       "index": 1751,
@@ -1929,7 +1929,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 5.332077557262949e-10
+      "p_diseased": 0.0023081747349351645
     },
     {
       "index": 3400,
@@ -1956,7 +1956,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.560775490361266e-05
+      "p_diseased": 1.4055929113965249e-06
     },
     {
       "index": 1230,
@@ -1965,7 +1965,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 8.098879494832091e-20
+      "p_diseased": 1.024291651496867e-09
     },
     {
       "index": 1158,
@@ -1974,7 +1974,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 5.3123602522173186e-15
+      "p_diseased": 1.8164895314917023e-13
     },
     {
       "index": 2395,
@@ -1983,7 +1983,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9999997615814209
     },
     {
       "index": 3009,
@@ -2010,7 +2010,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.2574886404669314e-11
+      "p_diseased": 7.153524705927339e-08
     },
     {
       "index": 3771,
@@ -2028,7 +2028,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9999996423721313
     },
     {
       "index": 260,
@@ -2037,7 +2037,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.986570053021374e-14
+      "p_diseased": 7.169551063945789e-11
     },
     {
       "index": 971,
@@ -2046,7 +2046,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.549334299217776e-09
+      "p_diseased": 1.0567829633600923e-07
     },
     {
       "index": 2980,
@@ -2064,7 +2064,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.173811888617246e-13
+      "p_diseased": 3.501988421472646e-10
     },
     {
       "index": 2775,
@@ -2082,7 +2082,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.047168586757697e-21
+      "p_diseased": 5.1154466947089805e-12
     },
     {
       "index": 4171,
@@ -2100,7 +2100,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 5.065310274332649e-19
+      "p_diseased": 2.3502293444721545e-08
     },
     {
       "index": 2135,
@@ -2109,7 +2109,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.999997615814209
     },
     {
       "index": 488,
@@ -2118,7 +2118,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.2096822262148196e-14
+      "p_diseased": 2.3267982669494813e-06
     },
     {
       "index": 1126,
@@ -2127,7 +2127,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.7104167434760518e-12
+      "p_diseased": 1.6518172385460161e-09
     },
     {
       "index": 2709,
@@ -2136,7 +2136,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9997739195823669
     },
     {
       "index": 3336,
@@ -2163,7 +2163,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 6.653498196840246e-09
+      "p_diseased": 7.049527539493283e-08
     },
     {
       "index": 691,
@@ -2172,7 +2172,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.301265843184477e-35
+      "p_diseased": 4.1165573554102775e-13
     },
     {
       "index": 2251,
@@ -2190,7 +2190,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.2109923661104933e-23
+      "p_diseased": 2.2209702610007098e-13
     },
     {
       "index": 162,
@@ -2199,7 +2199,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 7.330681654966221e-24
+      "p_diseased": 1.1848508285616788e-11
     },
     {
       "index": 574,
@@ -2208,7 +2208,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.585171660074437e-13
+      "p_diseased": 1.2345692176896073e-11
     },
     {
       "index": 391,
@@ -2217,7 +2217,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 8.762187420074952e-09
+      "p_diseased": 0.00035411849967204034
     },
     {
       "index": 635,
@@ -2226,7 +2226,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 5.927834981438657e-38
+      "p_diseased": 4.2811006606259856e-19
     },
     {
       "index": 4393,
@@ -2244,7 +2244,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9999998807907104
     },
     {
       "index": 1166,
@@ -2253,7 +2253,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.264327053390544e-20
+      "p_diseased": 2.515082897502907e-08
     },
     {
       "index": 1799,
@@ -2262,7 +2262,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 9.142478571202363e-17
+      "p_diseased": 9.173826975850119e-11
     },
     {
       "index": 884,
@@ -2271,7 +2271,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.9879789156675544e-15
+      "p_diseased": 4.47785715841989e-13
     },
     {
       "index": 2750,
@@ -2289,7 +2289,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.572688093874477e-20
+      "p_diseased": 1.0709993655821926e-11
     },
     {
       "index": 1693,
@@ -2298,7 +2298,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 6.947799123586821e-19
+      "p_diseased": 1.5427790156508081e-09
     },
     {
       "index": 1764,
@@ -2307,7 +2307,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.490394992750138e-13
+      "p_diseased": 1.541449634601122e-09
     },
     {
       "index": 1288,
@@ -2316,7 +2316,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.13967343923886e-21
+      "p_diseased": 2.0425628622831003e-14
     },
     {
       "index": 4269,
@@ -2352,7 +2352,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.205944112017207e-26
+      "p_diseased": 5.4043554153576444e-17
     },
     {
       "index": 4266,
@@ -2370,7 +2370,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9999933242797852
     },
     {
       "index": 3649,
@@ -2406,7 +2406,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 8.178942039194226e-07
+      "p_diseased": 0.00019235989020671695
     },
     {
       "index": 124,
@@ -2415,7 +2415,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 7.108229024953164e-17
+      "p_diseased": 0.0010756391566246748
     },
     {
       "index": 2981,
@@ -2433,7 +2433,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.2185093903019494e-22
+      "p_diseased": 8.211135764379929e-12
     },
     {
       "index": 860,
@@ -2442,7 +2442,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.218574101779644e-21
+      "p_diseased": 8.600294781890838e-11
     },
     {
       "index": 1121,
@@ -2451,7 +2451,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 7.489136432610973e-17
+      "p_diseased": 6.66166557680703e-12
     },
     {
       "index": 289,
@@ -2460,7 +2460,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.0812889646161228e-11
+      "p_diseased": 0.0004314263933338225
     },
     {
       "index": 268,
@@ -2469,7 +2469,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.1775367347865995e-09
+      "p_diseased": 4.67921381641645e-05
     },
     {
       "index": 1368,
@@ -2478,7 +2478,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.0398347724479016e-13
+      "p_diseased": 7.047117880562559e-13
     },
     {
       "index": 778,
@@ -2487,7 +2487,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.1094184262055466e-13
+      "p_diseased": 9.73232545220526e-07
     },
     {
       "index": 2993,
@@ -2505,7 +2505,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 7.582786388764684e-19
+      "p_diseased": 6.1712540459779586e-12
     },
     {
       "index": 889,
@@ -2514,7 +2514,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.2674239250358485e-25
+      "p_diseased": 1.3710640424640513e-13
     },
     {
       "index": 4381,
@@ -2532,7 +2532,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 0.0004617808444891125
+      "p_diseased": 0.013242173008620739
     },
     {
       "index": 4297,
@@ -2559,7 +2559,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.3990087104029953e-05
+      "p_diseased": 0.0002909958129748702
     },
     {
       "index": 1232,
@@ -2568,7 +2568,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.2244708078713013e-19
+      "p_diseased": 3.0221083881926125e-12
     },
     {
       "index": 2101,
@@ -2586,7 +2586,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.2137554579020733e-35
+      "p_diseased": 1.7055157286449685e-10
     },
     {
       "index": 1062,
@@ -2595,7 +2595,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.201901905506427e-13
+      "p_diseased": 5.3223086382558904e-08
     },
     {
       "index": 2641,
@@ -2613,7 +2613,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.2588100279108403e-08
+      "p_diseased": 2.4072317046375247e-06
     },
     {
       "index": 569,
@@ -2622,7 +2622,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 6.190953882878603e-08
+      "p_diseased": 1.3545810306769823e-10
     },
     {
       "index": 4137,
@@ -2640,7 +2640,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 9.491843762306177e-19
+      "p_diseased": 5.83192050207515e-10
     },
     {
       "index": 4313,
@@ -2667,7 +2667,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.1492488687945297e-06
+      "p_diseased": 0.00223526731133461
     },
     {
       "index": 2406,
@@ -2676,7 +2676,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9999996423721313
     },
     {
       "index": 4178,
@@ -2703,7 +2703,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.4013483949637529e-11
+      "p_diseased": 4.398503278935095e-06
     },
     {
       "index": 3280,
@@ -2721,7 +2721,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.944483906174944e-16
+      "p_diseased": 2.3265395165950054e-10
     },
     {
       "index": 3135,
@@ -2739,7 +2739,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.945028316185926e-07
+      "p_diseased": 8.449179404124152e-06
     },
     {
       "index": 219,
@@ -2748,7 +2748,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.545320252228165e-32
+      "p_diseased": 5.92239202557715e-14
     },
     {
       "index": 2288,
@@ -2766,7 +2766,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 6.29039675459353e-07
+      "p_diseased": 4.427605017554015e-05
     },
     {
       "index": 2747,
@@ -2784,7 +2784,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.291035499675132e-11
+      "p_diseased": 1.2529320692067358e-08
     },
     {
       "index": 4375,
@@ -2811,7 +2811,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9999994039535522
     },
     {
       "index": 1791,
@@ -2820,7 +2820,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.754395271193898e-17
+      "p_diseased": 3.2249234394043924e-09
     },
     {
       "index": 1467,
@@ -2829,7 +2829,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.2743031336556214e-12
+      "p_diseased": 3.382994862022315e-07
     },
     {
       "index": 267,
@@ -2838,7 +2838,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.5071349592922514e-21
+      "p_diseased": 2.994990713767187e-11
     },
     {
       "index": 1186,
@@ -2847,7 +2847,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 6.334301493735203e-19
+      "p_diseased": 8.719706814236394e-13
     },
     {
       "index": 602,
@@ -2856,7 +2856,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.0762937948092193e-32
+      "p_diseased": 8.80546737246867e-23
     },
     {
       "index": 2250,
@@ -2874,7 +2874,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.8256544003570485e-35
+      "p_diseased": 1.3887717744461708e-13
     },
     {
       "index": 4452,
@@ -2901,7 +2901,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 5.605719707868495e-11
+      "p_diseased": 1.4438093785429373e-05
     },
     {
       "index": 3517,
@@ -2910,7 +2910,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9999961853027344
     },
     {
       "index": 851,
@@ -2919,7 +2919,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.2795331533651976e-19
+      "p_diseased": 6.595539172570347e-17
     },
     {
       "index": 2887,
@@ -2937,7 +2937,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.938479797881919e-22
+      "p_diseased": 4.630921868198357e-09
     },
     {
       "index": 4374,
@@ -2946,7 +2946,7 @@
       "disease_status": "ZEAMX_MSV000_Maize streak virus (MSV)",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.880875289440155
     },
     {
       "index": 2290,
@@ -2955,7 +2955,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9999889135360718
     },
     {
       "index": 1816,
@@ -2964,7 +2964,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.870331832800389e-11
+      "p_diseased": 1.1466626119727152e-06
     },
     {
       "index": 500,
@@ -2973,7 +2973,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.5351951243721632e-15
+      "p_diseased": 8.425433128955717e-10
     },
     {
       "index": 3610,
@@ -2982,7 +2982,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9999998807907104
     },
     {
       "index": 2660,
@@ -2991,7 +2991,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9999997615814209
     },
     {
       "index": 1495,
@@ -3000,7 +3000,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 5.972329835540746e-13
+      "p_diseased": 3.092578026553383e-06
     },
     {
       "index": 1717,
@@ -3009,7 +3009,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 5.998018488134749e-12
+      "p_diseased": 0.032526277005672455
     },
     {
       "index": 2636,
@@ -3045,7 +3045,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.0302947651161816e-11
+      "p_diseased": 2.0378143972266116e-07
     },
     {
       "index": 2024,
@@ -3054,7 +3054,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 0.9997133612632751
+      "p_diseased": 1.0
     },
     {
       "index": 3654,
@@ -3081,7 +3081,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.5835948935792885e-09
+      "p_diseased": 5.9979661273246165e-06
     },
     {
       "index": 2249,
@@ -3108,7 +3108,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 6.345194217495704e-16
+      "p_diseased": 2.9641589662787737e-06
     },
     {
       "index": 2151,
@@ -3126,7 +3126,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 8.32503282890279e-14
+      "p_diseased": 1.1077746250691412e-13
     },
     {
       "index": 4166,
@@ -3134,8 +3134,8 @@
       "source": "Acharya (Kaggle)",
       "disease_status": "Infected",
       "y_true": 1,
-      "y_pred": 1,
-      "p_diseased": 0.9976957440376282
+      "y_pred": 0,
+      "p_diseased": 0.3829387128353119
     },
     {
       "index": 2045,
@@ -3144,7 +3144,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 0.9999998807907104
+      "p_diseased": 0.8614509105682373
     },
     {
       "index": 2484,
@@ -3171,7 +3171,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.0865311471722205e-12
+      "p_diseased": 6.190981821418973e-06
     },
     {
       "index": 2893,
@@ -3189,7 +3189,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 6.855891292521207e-18
+      "p_diseased": 5.120848982187454e-06
     },
     {
       "index": 837,
@@ -3198,7 +3198,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 7.499210941900453e-14
+      "p_diseased": 3.6474348541482016e-10
     },
     {
       "index": 693,
@@ -3207,7 +3207,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.035474635238714e-35
+      "p_diseased": 4.5221586977262587e-26
     },
     {
       "index": 1964,
@@ -3216,7 +3216,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 5.513272520000155e-20
+      "p_diseased": 6.241533867523685e-08
     },
     {
       "index": 4364,
@@ -3234,7 +3234,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.621623806930984e-09
+      "p_diseased": 2.540646448778716e-08
     },
     {
       "index": 3896,
@@ -3252,7 +3252,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9965649247169495
     },
     {
       "index": 3115,
@@ -3261,7 +3261,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 0,
-      "p_diseased": 0.00099634297657758
+      "p_diseased": 0.47424834966659546
     },
     {
       "index": 3049,
@@ -3288,7 +3288,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 8.742507628275412e-16
+      "p_diseased": 7.010604167589918e-05
     },
     {
       "index": 690,
@@ -3297,7 +3297,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.791598605531466e-35
+      "p_diseased": 4.054572229719201e-15
     },
     {
       "index": 2413,
@@ -3306,7 +3306,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 0.8816097974777222
+      "p_diseased": 0.9999865293502808
     },
     {
       "index": 1840,
@@ -3315,7 +3315,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.020071571925909e-16
+      "p_diseased": 2.752457550075915e-13
     },
     {
       "index": 3359,
@@ -3342,7 +3342,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.0141929967626815e-42
+      "p_diseased": 1.172304113241019e-20
     },
     {
       "index": 2615,
@@ -3387,7 +3387,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.720088253759228e-14
+      "p_diseased": 4.785464398082695e-07
     },
     {
       "index": 2770,
@@ -3414,7 +3414,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 0.9998511075973511
+      "p_diseased": 0.9826332330703735
     },
     {
       "index": 2126,
@@ -3468,7 +3468,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.007712979766073e-14
+      "p_diseased": 4.963352298603674e-11
     },
     {
       "index": 2634,
@@ -3477,7 +3477,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 0.9999997615814209
+      "p_diseased": 0.9999706745147705
     },
     {
       "index": 3712,
@@ -3504,7 +3504,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.5217057214994556e-12
+      "p_diseased": 9.529510862194002e-06
     },
     {
       "index": 1707,
@@ -3513,7 +3513,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.561642653642563e-18
+      "p_diseased": 0.00021854274382349104
     },
     {
       "index": 757,
@@ -3522,7 +3522,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.6948307477116414e-14
+      "p_diseased": 3.973994898842648e-05
     },
     {
       "index": 379,
@@ -3531,7 +3531,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.362483362754574e-05
+      "p_diseased": 1.2597527074831305e-06
     },
     {
       "index": 365,
@@ -3540,7 +3540,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 0.0001621832197997719
+      "p_diseased": 0.0002908139140345156
     },
     {
       "index": 2430,
@@ -3567,7 +3567,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.7820976864707617e-19
+      "p_diseased": 1.2356912715283386e-10
     },
     {
       "index": 3523,
@@ -3612,7 +3612,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.340686297267936e-16
+      "p_diseased": 4.568923031911254e-06
     },
     {
       "index": 1629,
@@ -3621,7 +3621,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.239330860158816e-10
+      "p_diseased": 4.4954784750419395e-20
     },
     {
       "index": 2805,
@@ -3639,7 +3639,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.525100780194968e-11
+      "p_diseased": 8.215323759941384e-05
     },
     {
       "index": 1931,
@@ -3648,7 +3648,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 9.056676383576768e-16
+      "p_diseased": 8.349549716513138e-06
     },
     {
       "index": 1087,
@@ -3657,7 +3657,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.070097778432035e-12
+      "p_diseased": 1.876977462345053e-09
     },
     {
       "index": 3393,
@@ -3693,7 +3693,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.0192151001529055e-09
+      "p_diseased": 0.001471627620048821
     },
     {
       "index": 3762,
@@ -3720,7 +3720,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.4905069178894337e-08
+      "p_diseased": 8.171637091436423e-07
     },
     {
       "index": 2708,
@@ -3756,7 +3756,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 7.577671724242116e-18
+      "p_diseased": 4.0233064169115096e-07
     },
     {
       "index": 45,
@@ -3765,7 +3765,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.5015650427407195e-18
+      "p_diseased": 3.538470494390822e-08
     },
     {
       "index": 4051,
@@ -3783,7 +3783,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9999998807907104
     },
     {
       "index": 418,
@@ -3792,7 +3792,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.3695404810221135e-09
+      "p_diseased": 1.363040973956231e-05
     },
     {
       "index": 2843,
@@ -3810,7 +3810,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 7.115499329163913e-40
+      "p_diseased": 3.529172141909245e-21
     },
     {
       "index": 503,
@@ -3819,7 +3819,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.238074330307427e-06
+      "p_diseased": 2.0296697584853973e-06
     },
     {
       "index": 327,
@@ -3828,7 +3828,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.5405959735343404e-18
+      "p_diseased": 5.169705400476232e-05
     },
     {
       "index": 2785,
@@ -3855,7 +3855,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9999997615814209
     },
     {
       "index": 2746,
@@ -3864,7 +3864,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9993711113929749
     },
     {
       "index": 254,
@@ -3873,7 +3873,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 5.5146023164587277e-11
+      "p_diseased": 1.7131878848886117e-06
     },
     {
       "index": 4417,
@@ -3909,7 +3909,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 5.941389602526215e-10
+      "p_diseased": 0.0009618972544558346
     },
     {
       "index": 845,
@@ -3918,7 +3918,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 7.89301973130339e-23
+      "p_diseased": 1.331881864772537e-18
     },
     {
       "index": 200,
@@ -3927,7 +3927,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.670431152931087e-09
+      "p_diseased": 9.73483224697702e-07
     },
     {
       "index": 269,
@@ -3936,7 +3936,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 8.588276045884413e-08
+      "p_diseased": 0.0002879144449252635
     },
     {
       "index": 3594,
@@ -3954,7 +3954,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.6990088264919905e-08
+      "p_diseased": 6.113419203757076e-06
     },
     {
       "index": 3084,
@@ -3972,7 +3972,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.7747904734785087e-27
+      "p_diseased": 4.786511118015646e-11
     },
     {
       "index": 541,
@@ -3981,7 +3981,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.99052551611112e-08
+      "p_diseased": 8.590028244270798e-08
     },
     {
       "index": 3460,
@@ -4026,7 +4026,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.088494269043503e-33
+      "p_diseased": 1.7518808819738414e-26
     },
     {
       "index": 1687,
@@ -4035,7 +4035,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.3299518456082977e-19
+      "p_diseased": 1.3516096269007398e-15
     },
     {
       "index": 2452,
@@ -4053,7 +4053,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 0.14729949831962585
+      "p_diseased": 0.0001653007639106363
     },
     {
       "index": 396,
@@ -4062,7 +4062,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.957810199752251e-16
+      "p_diseased": 8.722007294181822e-08
     },
     {
       "index": 62,
@@ -4071,7 +4071,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.214837347193804e-27
+      "p_diseased": 5.259403074728622e-14
     },
     {
       "index": 411,
@@ -4080,7 +4080,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 7.926235080606137e-13
+      "p_diseased": 8.74012494322951e-12
     },
     {
       "index": 294,
@@ -4089,7 +4089,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.844595090005896e-06
+      "p_diseased": 2.413331822026521e-05
     },
     {
       "index": 1757,
@@ -4098,7 +4098,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.8461284584381232e-11
+      "p_diseased": 1.9239714266205965e-09
     },
     {
       "index": 1235,
@@ -4107,7 +4107,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.4585296892426988e-17
+      "p_diseased": 4.1218351160606653e-14
     },
     {
       "index": 4365,
@@ -4116,7 +4116,7 @@
       "disease_status": "ZEAMX_MSV000_Maize streak virus (MSV)",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9999791383743286
     },
     {
       "index": 2517,
@@ -4134,7 +4134,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 9.648569443410082e-11
+      "p_diseased": 3.4792687074514106e-05
     },
     {
       "index": 2128,
@@ -4152,7 +4152,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.1913007043264767e-17
+      "p_diseased": 2.420992359475349e-06
     },
     {
       "index": 4460,
@@ -4169,8 +4169,8 @@
       "source": "Acharya (Kaggle)",
       "disease_status": "Infected",
       "y_true": 1,
-      "y_pred": 1,
-      "p_diseased": 0.9999988079071045
+      "y_pred": 0,
+      "p_diseased": 0.25904595851898193
     },
     {
       "index": 1461,
@@ -4179,7 +4179,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.575726966824732e-06
+      "p_diseased": 9.41964844969334e-06
     },
     {
       "index": 3439,
@@ -4197,7 +4197,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.8152068350106862e-12
+      "p_diseased": 7.473685741388181e-07
     },
     {
       "index": 1053,
@@ -4206,7 +4206,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 6.070133672768046e-27
+      "p_diseased": 1.6061296867817378e-15
     },
     {
       "index": 4322,
@@ -4233,7 +4233,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9911353588104248
     },
     {
       "index": 3827,
@@ -4251,7 +4251,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.998925118722609e-19
+      "p_diseased": 1.5592233060246485e-10
     },
     {
       "index": 1035,
@@ -4260,7 +4260,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.641094787274187e-18
+      "p_diseased": 2.972832329071806e-16
     },
     {
       "index": 4384,
@@ -4278,7 +4278,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.5592410135555355e-11
+      "p_diseased": 3.793097747006868e-08
     },
     {
       "index": 1794,
@@ -4287,7 +4287,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.5201644739011588e-13
+      "p_diseased": 1.57620505536471e-09
     },
     {
       "index": 1044,
@@ -4296,7 +4296,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.421503503455494e-15
+      "p_diseased": 1.8798390621910244e-10
     },
     {
       "index": 1391,
@@ -4305,7 +4305,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.3170080242505276e-15
+      "p_diseased": 4.737290102568587e-16
     },
     {
       "index": 2111,
@@ -4332,7 +4332,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.192429541802358e-16
+      "p_diseased": 1.1902205566613477e-12
     },
     {
       "index": 54,
@@ -4341,7 +4341,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 5.409389621056006e-24
+      "p_diseased": 1.7956455211631805e-09
     },
     {
       "index": 3437,
@@ -4422,7 +4422,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.079658483784442e-07
+      "p_diseased": 2.209904096162063e-06
     },
     {
       "index": 180,
@@ -4431,7 +4431,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.929332581116482e-28
+      "p_diseased": 7.58660703703562e-11
     },
     {
       "index": 2891,
@@ -4458,7 +4458,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 8.179497967830685e-08
+      "p_diseased": 2.0784778342886057e-08
     },
     {
       "index": 2809,
@@ -4485,7 +4485,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 9.681125847515461e-18
+      "p_diseased": 7.108870783700816e-12
     },
     {
       "index": 2672,
@@ -4512,7 +4512,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.167484825475818e-22
+      "p_diseased": 1.457868507235473e-16
     },
     {
       "index": 2961,
@@ -4530,7 +4530,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 8.090651412717698e-12
+      "p_diseased": 3.8932557799853384e-05
     },
     {
       "index": 2167,
@@ -4539,7 +4539,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9999996423721313
     },
     {
       "index": 3434,
@@ -4557,7 +4557,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9999723434448242
     },
     {
       "index": 4211,
@@ -4575,7 +4575,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.779648135719846e-27
+      "p_diseased": 4.997621112870215e-17
     },
     {
       "index": 955,
@@ -4584,7 +4584,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.2229568347474924e-08
+      "p_diseased": 2.1950251945929145e-12
     },
     {
       "index": 2657,
@@ -4602,7 +4602,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.4670934822894055e-12
+      "p_diseased": 3.527744047460146e-05
     },
     {
       "index": 3915,
@@ -4620,7 +4620,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 7.589634758338459e-14
+      "p_diseased": 3.6714333795373477e-09
     },
     {
       "index": 1899,
@@ -4629,7 +4629,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.56485087364835e-18
+      "p_diseased": 2.923947109820852e-20
     },
     {
       "index": 224,
@@ -4638,7 +4638,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.7876739443874792e-30
+      "p_diseased": 6.628595682822348e-20
     },
     {
       "index": 1990,
@@ -4647,7 +4647,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.1799170021539912e-21
+      "p_diseased": 3.218575037565452e-13
     },
     {
       "index": 1935,
@@ -4656,7 +4656,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 0.3205816149711609
+      "p_diseased": 0.0013238139217719436
     },
     {
       "index": 99,
@@ -4665,7 +4665,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.4322353984395399e-25
+      "p_diseased": 1.6475598554714643e-13
     },
     {
       "index": 2647,
@@ -4683,7 +4683,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.9061899977617823e-19
+      "p_diseased": 2.511630237123086e-09
     },
     {
       "index": 621,
@@ -4692,7 +4692,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 5.297554128719614e-35
+      "p_diseased": 8.301907795496062e-23
     },
     {
       "index": 830,
@@ -4701,7 +4701,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 5.419906083555688e-23
+      "p_diseased": 3.458924387381327e-18
     },
     {
       "index": 2074,
@@ -4710,7 +4710,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 0.9999821186065674
+      "p_diseased": 0.9764475226402283
     },
     {
       "index": 663,
@@ -4719,7 +4719,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 6.916766059914596e-38
+      "p_diseased": 4.782308446818484e-13
     },
     {
       "index": 2806,
@@ -4737,7 +4737,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.326107691947893e-15
+      "p_diseased": 6.707315096127903e-14
     },
     {
       "index": 2850,
@@ -4773,7 +4773,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.037091216398757e-13
+      "p_diseased": 5.54857245219087e-12
     },
     {
       "index": 3421,
@@ -4791,7 +4791,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.150175100289856e-25
+      "p_diseased": 2.737795477521579e-14
     },
     {
       "index": 333,
@@ -4800,7 +4800,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.24693382683472e-08
+      "p_diseased": 3.070078378186736e-07
     },
     {
       "index": 3731,
@@ -4818,7 +4818,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.0273972428018197e-12
+      "p_diseased": 3.893100256391335e-06
     },
     {
       "index": 3497,
@@ -4845,7 +4845,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.717527275957309e-08
+      "p_diseased": 4.861647175857797e-05
     },
     {
       "index": 4340,
@@ -4854,7 +4854,7 @@
       "disease_status": "ZEAMX_MSV000_Maize streak virus (MSV)",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9999974966049194
     },
     {
       "index": 1830,
@@ -4863,7 +4863,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 8.299053888549679e-09
+      "p_diseased": 0.0002085437736241147
     },
     {
       "index": 165,
@@ -4872,7 +4872,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 7.55901464599142e-27
+      "p_diseased": 3.0648078902029634e-20
     },
     {
       "index": 4174,
@@ -4899,7 +4899,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.7588440469687439e-12
+      "p_diseased": 3.1109864684353283e-10
     },
     {
       "index": 384,
@@ -4908,7 +4908,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.4186109353886422e-07
+      "p_diseased": 7.503674623876577e-07
     },
     {
       "index": 3558,
@@ -4926,7 +4926,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.0479929227823638e-19
+      "p_diseased": 5.35344988825126e-13
     },
     {
       "index": 2924,
@@ -4944,7 +4944,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.852563272227529e-21
+      "p_diseased": 2.173935046600106e-15
     },
     {
       "index": 1299,
@@ -4953,7 +4953,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.4411704621589785e-30
+      "p_diseased": 7.299467432377697e-21
     },
     {
       "index": 4186,
@@ -4962,7 +4962,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9999996423721313
     },
     {
       "index": 2159,
@@ -4998,7 +4998,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 1.6908372759642104e-13
+      "p_diseased": 4.306789300190239e-13
     },
     {
       "index": 60,
@@ -5007,7 +5007,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.483609757455988e-24
+      "p_diseased": 5.263519644264366e-17
     },
     {
       "index": 606,
@@ -5016,7 +5016,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.6218294267517327e-42
+      "p_diseased": 5.3793981846198496e-20
     },
     {
       "index": 3750,
@@ -5043,7 +5043,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.512674956989258e-09
+      "p_diseased": 2.284285649523099e-08
     },
     {
       "index": 3524,
@@ -5061,7 +5061,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.567484325956241e-26
+      "p_diseased": 1.1331452269558451e-13
     },
     {
       "index": 2202,
@@ -5097,7 +5097,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 4.078619579313118e-36
+      "p_diseased": 8.420720446888214e-15
     },
     {
       "index": 3006,
@@ -5115,7 +5115,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.3022120194542426e-13
+      "p_diseased": 0.008102153427898884
     },
     {
       "index": 3055,
@@ -5142,7 +5142,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 8.33630256838469e-13
+      "p_diseased": 0.0006976015283726156
     },
     {
       "index": 2846,
@@ -5160,7 +5160,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 8.031015400179739e-19
+      "p_diseased": 9.700850149216289e-14
     },
     {
       "index": 924,
@@ -5169,7 +5169,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.853172385852698e-11
+      "p_diseased": 6.342911547108088e-06
     },
     {
       "index": 2719,
@@ -5178,7 +5178,7 @@
       "disease_status": "Infected",
       "y_true": 1,
       "y_pred": 1,
-      "p_diseased": 1.0
+      "p_diseased": 0.9999672174453735
     },
     {
       "index": 291,
@@ -5187,7 +5187,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 0.001498109195381403
+      "p_diseased": 0.002060128375887871
     },
     {
       "index": 1613,
@@ -5196,7 +5196,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 3.3588349522507485e-14
+      "p_diseased": 4.111012330554331e-08
     },
     {
       "index": 151,
@@ -5205,7 +5205,7 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 2.324789819110577e-19
+      "p_diseased": 1.930562092411492e-07
     },
     {
       "index": 425,
@@ -5214,12 +5214,12 @@
       "disease_status": "Healthy",
       "y_true": 0,
       "y_pred": 0,
-      "p_diseased": 5.590008456124451e-09
+      "p_diseased": 2.5315198399766814e-06
     }
   ],
   "provenance": {
-    "git_commit": "40c04e8577907d3d7e99c66cd91286697791e348",
-    "git_dirty": false,
+    "git_commit": "ab73ffdc71a1289c3d444e313e8642e6e13060f0",
+    "git_dirty": true,
     "host": "CHRISTIAN-LOUIE",
     "gpu": {
       "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
@@ -5233,6 +5233,6 @@
     "image_source": "cache",
     "cache_sha256": "3e1e7a7bff083506ab2b534908fc5fbbd78fa2a0b885a50617796211b3763920",
     "test_fingerprint": "7848bf027c45192d76114006a4c9e48b9be782473289a4e94ba981a02caa8909",
-    "recorded_at": "2026-11-29 05:21:20"
+    "recorded_at": "2026-11-29 13:37:30"
   }
 }
