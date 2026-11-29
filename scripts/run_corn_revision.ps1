@@ -157,6 +157,7 @@ Py @agg
 Py -m src.module3_statistics.run_all --tag corn-final
 Py -m src.module3_statistics.error_analysis --tag corn-final --seed-tags ($SeedTags -join ",") --checkpoint-tag $Ckpt --model-checks
 Py -m src.module3_statistics.thesis_tables --tag corn-final
+Py -m src.module3_statistics.plot_profile --tag corn-final
 
 # Chapter IV.C figures and the appendix console output. A failed check is reported but does not stop
 # the commit: the results above are already complete, and the transcript shows which check failed.
