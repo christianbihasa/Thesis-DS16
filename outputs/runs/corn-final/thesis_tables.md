@@ -1,6 +1,6 @@
 # Thesis tables and numbers (run `corn-final`)
 
-Generated 2026-11-29 07:53 by `python -m src.module3_statistics.thesis_tables`.
+Generated 2026-11-29 13:43 by `python -m src.module3_statistics.thesis_tables`.
 
 ## Table III.1: Dataset composition after removing exact duplicates
 
@@ -77,7 +77,7 @@ Placeholders: [[CONFIG]] = A; [[T32_OPTIMIZER]] = Adam, learning rate 0.0001, no
 |---|---|---|---|---|---|---|---|---|---|
 | MobileNetV2 | 12 | 7 | early_stop | 1 | 0.0045 / 0.0110 | 99.89% / 99.34% | +0.0066 | 2.0 | 10.1 |
 | ResNet18 | 20 | 15 | early_stop | 1 | 0.0002 / 0.0016 | 100.00% / 100.00% | +0.0015 | 2.3 | 6.8 |
-| VGG16 | 25 | 25 | epoch_cap | 1 | 0.0000 / 0.0021 | 100.00% / 100.00% | +0.0021 | 29.4 | 70.5 |
+| VGG16 | 23 | 18 | early_stop | 1 | 0.0026 / 0.0152 | 99.97% / 99.12% | +0.0126 | 16.2 | 42.2 |
 
 Checkpoints: corn-abl-A-s42 (lowest validation loss epoch).
 
@@ -85,13 +85,13 @@ Checkpoints: corn-abl-A-s42 (lowest validation loss epoch).
 
 | Measure | MobileNetV2 | ResNet18 | VGG16 |
 |---|---|---|---|
-| Test accuracy [95% Wilson CI], seed 42 | **100.00%** [99.16, 100.00] | **100.00%** [99.16, 100.00] | 99.12% [97.76, 99.66] |
-| Sensitivity (diseased recall) | **100.00%** | **100.00%** | 99.13% |
+| Test accuracy [95% Wilson CI], seed 42 | **100.00%** [99.16, 100.00] | **100.00%** [99.16, 100.00] | 98.90% [97.45, 99.53] |
+| Sensitivity (diseased recall) | **100.00%** | **100.00%** | 98.70% |
 | Specificity (healthy recall) | **100.00%** | **100.00%** | 99.11% |
 | Precision (diseased) | **100.00%** | **100.00%** | 99.13% |
-| F1-score (diseased) | **100.00%** | **100.00%** | 99.13% |
-| Macro-F1 | **1.000** | **1.000** | 0.991 |
-| Holdout accuracy, seeds 42/43/44 | 99.78 ± 0.22% | 99.71 ± 0.51% | 99.41 ± 0.25% |
+| F1-score (diseased) | **100.00%** | **100.00%** | 98.91% |
+| Macro-F1 | **1.000** | **1.000** | 0.989 |
+| Holdout accuracy, seeds 42/43/44 | 99.78 ± 0.22% | 99.71 ± 0.51% | 99.34 ± 0.38% |
 | 5-fold CV accuracy | 99.58 ± 0.09% | 99.60 ± 0.17% | 98.88 ± 0.75% |
 | Parameters | **2,226,434** | 11,177,538 | 134,268,738 |
 | Checkpoint size | **8.73 MB** | 42.72 MB | 512.21 MB |
@@ -114,7 +114,7 @@ Checkpoints: corn-abl-A-s42 (lowest validation loss epoch).
 |---|---|---|---|---|
 | MobileNetV2 | 225 | 0 | 0 | 230 |
 | ResNet18 | 225 | 0 | 0 | 230 |
-| VGG16 | 223 | 2 | 2 | 228 |
+| VGG16 | 223 | 2 | 3 | 227 |
 
 ## Table IV.6: Results per source dataset, per model
 
@@ -122,8 +122,8 @@ Accuracy [95% Wilson CI]; healthy recall / diseased recall; n = healthy / diseas
 
 | Group | n (H / D) | MobileNetV2 | ResNet18 | VGG16 |
 |---|---|---|---|---|
-| Acharya (Kaggle) | 222 / 204 | 100.00% [99.1, 100.0] (100.00 / 100.00) | 100.00% [99.1, 100.0] (100.00 / 100.00) | 99.06% [97.6, 99.6] (99.10 / 99.02) |
-| TARI (Zenodo) | 3 / 26 | 100.00% [88.3, 100.0] (100.00 / 100.00) | 100.00% [88.3, 100.0] (100.00 / 100.00) | 100.00% [88.3, 100.0] (100.00 / 100.00) |
+| Acharya (Kaggle) | 222 / 204 | 100.00% [99.1, 100.0] (100.00 / 100.00) | 100.00% [99.1, 100.0] (100.00 / 100.00) | 99.06% [97.6, 99.6] (99.55 / 98.53) |
+| TARI (Zenodo) | 3 / 26 | 100.00% [88.3, 100.0] (100.00 / 100.00) | 100.00% [88.3, 100.0] (100.00 / 100.00) | 96.55% [82.8, 99.4] (66.67 / 100.00) |
 
 ## Table IV.7: Results per source label (disease), per model
 
@@ -131,9 +131,9 @@ Accuracy [95% Wilson CI]; healthy recall / diseased recall; n = healthy / diseas
 
 | Group | n (H / D) | MobileNetV2 | ResNet18 | VGG16 |
 |---|---|---|---|---|
-| Acharya (Kaggle) | Healthy | 222 / 0 | 100.00% [98.3, 100.0] (100.00 / –) | 100.00% [98.3, 100.0] (100.00 / –) | 99.10% [96.8, 99.8] (99.10 / –) |
-| Acharya (Kaggle) | Infected | 0 / 204 | 100.00% [98.2, 100.0] (– / 100.00) | 100.00% [98.2, 100.0] (– / 100.00) | 99.02% [96.5, 99.7] (– / 99.02) |
-| TARI (Zenodo) | Healthy | 3 / 0 | 100.00% [43.9, 100.0] (100.00 / –) | 100.00% [43.9, 100.0] (100.00 / –) | 100.00% [43.9, 100.0] (100.00 / –) |
+| Acharya (Kaggle) | Healthy | 222 / 0 | 100.00% [98.3, 100.0] (100.00 / –) | 100.00% [98.3, 100.0] (100.00 / –) | 99.55% [97.5, 99.9] (99.55 / –) |
+| Acharya (Kaggle) | Infected | 0 / 204 | 100.00% [98.2, 100.0] (– / 100.00) | 100.00% [98.2, 100.0] (– / 100.00) | 98.53% [95.8, 99.5] (– / 98.53) |
+| TARI (Zenodo) | Healthy | 3 / 0 | 100.00% [43.9, 100.0] (100.00 / –) | 100.00% [43.9, 100.0] (100.00 / –) | 66.67% [20.8, 93.9] (66.67 / –) |
 | TARI (Zenodo) | ZEAMX Maize lethal necrosis | 0 / 7 | 100.00% [64.6, 100.0] (– / 100.00) | 100.00% [64.6, 100.0] (– / 100.00) | 100.00% [64.6, 100.0] (– / 100.00) |
 | TARI (Zenodo) | ZEAMX_MSV000_Maize streak virus (MSV) | 0 / 13 | 100.00% [77.2, 100.0] (– / 100.00) | 100.00% [77.2, 100.0] (– / 100.00) | 100.00% [77.2, 100.0] (– / 100.00) |
 | TARI (Zenodo) | ZEAMX_SETOTU_Exserohilum turcicum | 0 / 6 | 100.00% [61.0, 100.0] (– / 100.00) | 100.00% [61.0, 100.0] (– / 100.00) | 100.00% [61.0, 100.0] (– / 100.00) |
@@ -144,7 +144,7 @@ Accuracy [95% Wilson CI]; healthy recall / diseased recall; n = healthy / diseas
 |---|---|---|---|---|
 | MobileNetV2 | 100.00% | 99.56% | 99.78% | 99.78% ± 0.22% |
 | ResNet18 | 100.00% | 99.12% | 100.00% | 99.71% ± 0.51% |
-| VGG16 | 99.12% | 99.56% | 99.56% | 99.41% ± 0.25% |
+| VGG16 | 98.90% | 99.56% | 99.56% | 99.34% ± 0.38% |
 
 ## 5-fold CV held-out accuracy
 
@@ -171,8 +171,8 @@ CV folds with failed blocking gates: none
 | Pair | Only first correct | Only second correct | p | Holm p |
 |---|---|---|---|---|
 | MobileNetV2 vs ResNet18 | 0 | 0 | 1.000 | 1.000 |
-| MobileNetV2 vs VGG16 | 4 | 0 | 0.125 | 0.375 |
-| ResNet18 vs VGG16 | 4 | 0 | 0.125 | 0.375 |
+| MobileNetV2 vs VGG16 | 5 | 0 | 0.062 | 0.188 |
+| ResNet18 vs VGG16 | 5 | 0 | 0.062 | 0.188 |
 
 - H01: H11 (acceptable performance) -- MobileNetV2 accuracy 100.00%, Wilson CI [99.16%, 100.00%], CI includes 95%: False
 - H02: H12 (more lightweight)

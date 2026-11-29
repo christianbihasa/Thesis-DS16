@@ -21,7 +21,7 @@ Classes: ['healthy', 'diseased'] | Device used for evaluation: cuda
 |---|---|---|---|---|---|---|---|---|
 | 1 | mobilenetv2 | 1.0000 | 1.0000 | 2,226,434 | 8.73 | 4.859 | 0.599 | 14.078 |
 | 2 | resnet18 | 1.0000 | 1.0000 | 11,177,538 | 42.72 | 2.725 | 3.627 | 27.558 |
-| 3 | vgg16 | 0.9912 | 0.9912 | 134,268,738 | 512.21 | 4.990 | 30.932 | 197.542 |
+| 3 | vgg16 | 0.9890 | 0.9890 | 134,268,738 | 512.21 | 4.990 | 30.932 | 197.542 |
 
 Latency: median of 3 repeats (scenario S16); per-image samples are the per-image median across repeats of the two-pass mean.
 
@@ -35,7 +35,7 @@ Same configuration retrained with different seeds (corn-final, corn-final-s43, c
 |---|---|---|---|---|---|
 | mobilenetv2 | 1.0000 | 0.9956 | 0.9978 | 0.9978 +/- 0.0022 | 0.9978 +/- 0.0022 |
 | resnet18 | 1.0000 | 0.9912 | 1.0000 | 0.9971 +/- 0.0051 | 0.9971 +/- 0.0051 |
-| vgg16 | 0.9912 | 0.9956 | 0.9956 | 0.9941 +/- 0.0025 | 0.9941 +/- 0.0025 |
+| vgg16 | 0.9890 | 0.9956 | 0.9956 | 0.9934 +/- 0.0038 | 0.9934 +/- 0.0038 |
 
 ## Per-Metric Statistical Tests
 
@@ -104,8 +104,8 @@ Paired on the same 455 test images.
 | Model A | Model B | Only A correct | Only B correct | p | p (Holm) | Reject H0 |
 |---|---|---|---|---|---|---|
 | mobilenetv2 | resnet18 | 0 | 0 | 1 | 1 | False |
-| mobilenetv2 | vgg16 | 4 | 0 | 0.125 | 0.375 | False |
-| resnet18 | vgg16 | 4 | 0 | 0.125 | 0.375 | False |
+| mobilenetv2 | vgg16 | 5 | 0 | 0.0625 | 0.1875 | False |
+| resnet18 | vgg16 | 5 | 0 | 0.0625 | 0.1875 | False |
 
 ## Holdout Results per Source Dataset
 
@@ -117,8 +117,8 @@ Counts are shown because some cells are small (e.g. TARI healthy leaves); a rate
 | mobilenetv2 | TARI (Zenodo) | 29 (3 / 26) | 0 | 1.0000 [0.8830, 1.0000] | 1.0000 | 1.0000 |
 | resnet18 | Acharya (Kaggle) | 426 (222 / 204) | 0 | 1.0000 [0.9911, 1.0000] | 1.0000 | 1.0000 |
 | resnet18 | TARI (Zenodo) | 29 (3 / 26) | 0 | 1.0000 [0.8830, 1.0000] | 1.0000 | 1.0000 |
-| vgg16 | Acharya (Kaggle) | 426 (222 / 204) | 4 | 0.9906 [0.9761, 0.9963] | 0.9910 | 0.9902 |
-| vgg16 | TARI (Zenodo) | 29 (3 / 26) | 0 | 1.0000 [0.8830, 1.0000] | 1.0000 | 1.0000 |
+| vgg16 | Acharya (Kaggle) | 426 (222 / 204) | 4 | 0.9906 [0.9761, 0.9963] | 0.9955 | 0.9853 |
+| vgg16 | TARI (Zenodo) | 29 (3 / 26) | 1 | 0.9655 [0.8282, 0.9939] | 0.6667 | 1.0000 |
 
 ## Holdout Results per Source Label (disease)
 
@@ -138,9 +138,9 @@ Counts are shown because some cells are small (e.g. TARI healthy leaves); a rate
 | resnet18 | TARI (Zenodo) | ZEAMX Maize lethal necrosis | 7 (0 / 7) | 0 | 1.0000 [0.6457, 1.0000] | n/a | 1.0000 |
 | resnet18 | TARI (Zenodo) | ZEAMX_MSV000_Maize streak virus (MSV) | 13 (0 / 13) | 0 | 1.0000 [0.7719, 1.0000] | n/a | 1.0000 |
 | resnet18 | TARI (Zenodo) | ZEAMX_SETOTU_Exserohilum turcicum | 6 (0 / 6) | 0 | 1.0000 [0.6097, 1.0000] | n/a | 1.0000 |
-| vgg16 | Acharya (Kaggle) | Healthy | 222 (222 / 0) | 2 | 0.9910 [0.9678, 0.9975] | 0.9910 | n/a |
-| vgg16 | Acharya (Kaggle) | Infected | 204 (0 / 204) | 2 | 0.9902 [0.9650, 0.9973] | n/a | 0.9902 |
-| vgg16 | TARI (Zenodo) | Healthy | 3 (3 / 0) | 0 | 1.0000 [0.4385, 1.0000] | 1.0000 | n/a |
+| vgg16 | Acharya (Kaggle) | Healthy | 222 (222 / 0) | 1 | 0.9955 [0.9749, 0.9992] | 0.9955 | n/a |
+| vgg16 | Acharya (Kaggle) | Infected | 204 (0 / 204) | 3 | 0.9853 [0.9577, 0.9950] | n/a | 0.9853 |
+| vgg16 | TARI (Zenodo) | Healthy | 3 (3 / 0) | 1 | 0.6667 [0.2077, 0.9385] | 0.6667 | n/a |
 | vgg16 | TARI (Zenodo) | ZEAMX Maize lethal necrosis | 7 (0 / 7) | 0 | 1.0000 [0.6457, 1.0000] | n/a | 1.0000 |
 | vgg16 | TARI (Zenodo) | ZEAMX_MSV000_Maize streak virus (MSV) | 13 (0 / 13) | 0 | 1.0000 [0.7719, 1.0000] | n/a | 1.0000 |
 | vgg16 | TARI (Zenodo) | ZEAMX_SETOTU_Exserohilum turcicum | 6 (0 / 6) | 0 | 1.0000 [0.6097, 1.0000] | n/a | 1.0000 |
@@ -151,7 +151,7 @@ Counts are shown because some cells are small (e.g. TARI healthy leaves); a rate
 - mobilenetv2 G6_same_test_set: pass (fingerprint matches the split lock; y_true matches the lock)
 - resnet18 G5_both_classes: pass (healthy recall 1.0000, diseased recall 1.0000 (both >= 0.80))
 - resnet18 G6_same_test_set: pass (fingerprint matches the split lock; y_true matches the lock)
-- vgg16 G5_both_classes: pass (healthy recall 0.9911, diseased recall 0.9913 (both >= 0.80))
+- vgg16 G5_both_classes: pass (healthy recall 0.9911, diseased recall 0.9870 (both >= 0.80))
 - vgg16 G6_same_test_set: pass (fingerprint matches the split lock; y_true matches the lock)
 
 ## Pearson Correlations (complexity vs. performance)

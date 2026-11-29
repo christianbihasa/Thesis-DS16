@@ -1,5 +1,6 @@
 model,index,file_path,source,disease_status,true,predicted,p_diseased,confidence,error_type,models_wrong
-vgg16,537,corn/Corn Disease detection/Healthy corn/20200724_082351.jpg,Acharya (Kaggle),Healthy,healthy,diseased,0.9948,0.9948,FP,1
-vgg16,2485,corn/Corn Disease detection/Infected/20200701_081139.jpg,Acharya (Kaggle),Infected,diseased,healthy,0.0012,0.9988,FN,1
-vgg16,1457,corn/Corn Disease detection/Healthy corn/20200727_094516.jpg,Acharya (Kaggle),Healthy,healthy,diseased,0.9379,0.9379,FP,1
-vgg16,3115,corn/Corn Disease detection/Infected/20200701_085015.jpg,Acharya (Kaggle),Infected,diseased,healthy,0.0010,0.9990,FN,1
+vgg16,558,corn/Corn Disease detection/Healthy corn/20200724_082517.jpg,Acharya (Kaggle),Healthy,healthy,diseased,0.8551,0.8551,FP,1
+vgg16,4534,corn/ZEAMX_healthy leaves/ZEAMX_healthy leaves/ZEAMX_48.jpg,TARI (Zenodo),Healthy,healthy,diseased,0.9261,0.9261,FP,1
+vgg16,4166,corn/Corn Disease detection/Infected/20200701_100332.jpg,Acharya (Kaggle),Infected,diseased,healthy,0.3829,0.6171,FN,1
+vgg16,3115,corn/Corn Disease detection/Infected/20200701_085015.jpg,Acharya (Kaggle),Infected,diseased,healthy,0.4742,0.5258,FN,1
+vgg16,2644,corn/Corn Disease detection/Infected/20200701_082009.jpg,Acharya (Kaggle),Infected,diseased,healthy,0.2590,0.7410,FN,1

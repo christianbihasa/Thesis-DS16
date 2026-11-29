@@ -10,18 +10,18 @@
     "augment": false,
     "learning_rate": 0.0001,
     "scheduler_settings": null,
-    "max_epochs": 25,
+    "max_epochs": 35,
     "early_stopping_patience": 5,
     "batch_size": 32,
     "loss": "CrossEntropyLoss, inverse-frequency class weights from the training split"
   },
-  "started": "2026-11-29 03:26:11",
-  "finished": "2026-11-29 03:55:35",
-  "train_seconds": 1763.5969076156616,
+  "started": "2026-11-29 13:21:06",
+  "finished": "2026-11-29 13:37:18",
+  "train_seconds": 970.8404641151428,
   "checkpoint": "C:\\Users\\chris\\Thesis-DS16\\saved_models\\corn-abl-A-s42\\vgg16_best.pth",
   "provenance": {
-    "git_commit": "40c04e8577907d3d7e99c66cd91286697791e348",
-    "git_dirty": false,
+    "git_commit": "2f45297cf77e58d1fe7c9f02cf894820404fccd3",
+    "git_dirty": true,
     "host": "CHRISTIAN-LOUIE",
     "gpu": {
       "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
@@ -35,6 +35,6 @@
     "image_source": "cache",
     "cache_sha256": "3e1e7a7bff083506ab2b534908fc5fbbd78fa2a0b885a50617796211b3763920",
     "test_fingerprint": "7848bf027c45192d76114006a4c9e48b9be782473289a4e94ba981a02caa8909",
-    "recorded_at": "2026-11-29 03:21:54"
+    "recorded_at": "2026-11-29 13:21:06"
   }
 }

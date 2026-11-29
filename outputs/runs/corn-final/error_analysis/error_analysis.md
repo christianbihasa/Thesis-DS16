@@ -1,6 +1,6 @@
 # Error analysis (holdout test set, corn only)
 
-Generated 2026-11-29 07:53 by `python -m src.module3_statistics.error_analysis`. Run `corn-final`; diseased = positive class; n = 455 test images.
+Generated 2026-11-29 13:43 by `python -m src.module3_statistics.error_analysis`. Run `corn-final`; diseased = positive class; n = 455 test images.
 
 ## 1. Error types (Table IV.E1)
 
@@ -8,7 +8,7 @@ Generated 2026-11-29 07:53 by `python -m src.module3_statistics.error_analysis`.
 |---|---|---|---|---|---|
 | MobileNetV2 | 0 | 0 of 230 | 0 of 225 | 0.00% | 0.00% |
 | ResNet18 | 0 | 0 of 230 | 0 of 225 | 0.00% | 0.00% |
-| VGG16 | 4 | 2 of 230 | 2 of 225 | 0.87% | 0.89% |
+| VGG16 | 5 | 3 of 230 | 2 of 225 | 1.30% | 0.89% |
 
 ## 2. Overlap of errors between models
 
@@ -16,8 +16,8 @@ Generated 2026-11-29 07:53 by `python -m src.module3_statistics.error_analysis`.
 - Wrong in exactly two models: 0
 - Wrong in MobileNetV2 only: 0
 - Wrong in ResNet18 only: 0
-- Wrong in VGG16 only: 4
-- Wrong in at least one model: 4
+- Wrong in VGG16 only: 5
+- Wrong in at least one model: 5
 
 ## 3. Stability of errors across training seeds
 
@@ -25,7 +25,7 @@ Generated 2026-11-29 07:53 by `python -m src.module3_statistics.error_analysis`.
 |---|---|---|---|
 | MobileNetV2 | 0 / 2 / 1 | 0 | 2 |
 | ResNet18 | 0 / 4 / 0 | 0 | 4 |
-| VGG16 | 4 / 2 / 2 | 0 | 6 |
+| VGG16 | 5 / 2 / 2 | 0 | 8 |
 
 ## 4a. Errors per source dataset (Table IV.E2)
 
@@ -35,8 +35,8 @@ Generated 2026-11-29 07:53 by `python -m src.module3_statistics.error_analysis`.
 | MobileNetV2 | TARI (Zenodo) | 29 (3 / 26) | 0 (0 / 0) | 0.00% [0.00%, 11.70%] |
 | ResNet18 | Acharya (Kaggle) | 426 (222 / 204) | 0 (0 / 0) | 0.00% [0.00%, 0.89%] |
 | ResNet18 | TARI (Zenodo) | 29 (3 / 26) | 0 (0 / 0) | 0.00% [0.00%, 11.70%] |
-| VGG16 | Acharya (Kaggle) | 426 (222 / 204) | 4 (2 / 2) | 0.94% [0.37%, 2.39%] |
-| VGG16 | TARI (Zenodo) | 29 (3 / 26) | 0 (0 / 0) | 0.00% [0.00%, 11.70%] |
+| VGG16 | Acharya (Kaggle) | 426 (222 / 204) | 4 (3 / 1) | 0.94% [0.37%, 2.39%] |
+| VGG16 | TARI (Zenodo) | 29 (3 / 26) | 1 (0 / 1) | 3.45% [0.61%, 17.18%] |
 
 ## 4b. Errors per source label (disease) (Table IV.E3)
 
@@ -54,9 +54,9 @@ Generated 2026-11-29 07:53 by `python -m src.module3_statistics.error_analysis`.
 | ResNet18 | TARI (Zenodo) | ZEAMX Maize lethal necrosis | 7 (0 / 7) | 0 (0 / 0) | 0.00% [0.00%, 35.43%] |
 | ResNet18 | TARI (Zenodo) | ZEAMX_MSV000_Maize streak virus (MSV) | 13 (0 / 13) | 0 (0 / 0) | 0.00% [0.00%, 22.81%] |
 | ResNet18 | TARI (Zenodo) | ZEAMX_SETOTU_Exserohilum turcicum | 6 (0 / 6) | 0 (0 / 0) | 0.00% [0.00%, 39.03%] |
-| VGG16 | Acharya (Kaggle) | Healthy | 222 (222 / 0) | 2 (0 / 2) | 0.90% [0.25%, 3.22%] |
-| VGG16 | Acharya (Kaggle) | Infected | 204 (0 / 204) | 2 (2 / 0) | 0.98% [0.27%, 3.50%] |
-| VGG16 | TARI (Zenodo) | Healthy | 3 (3 / 0) | 0 (0 / 0) | 0.00% [0.00%, 56.15%] |
+| VGG16 | Acharya (Kaggle) | Healthy | 222 (222 / 0) | 1 (0 / 1) | 0.45% [0.08%, 2.51%] |
+| VGG16 | Acharya (Kaggle) | Infected | 204 (0 / 204) | 3 (3 / 0) | 1.47% [0.50%, 4.23%] |
+| VGG16 | TARI (Zenodo) | Healthy | 3 (3 / 0) | 1 (0 / 1) | 33.33% [6.15%, 79.23%] |
 | VGG16 | TARI (Zenodo) | ZEAMX Maize lethal necrosis | 7 (0 / 7) | 0 (0 / 0) | 0.00% [0.00%, 35.43%] |
 | VGG16 | TARI (Zenodo) | ZEAMX_MSV000_Maize streak virus (MSV) | 13 (0 / 13) | 0 (0 / 0) | 0.00% [0.00%, 22.81%] |
 | VGG16 | TARI (Zenodo) | ZEAMX_SETOTU_Exserohilum turcicum | 6 (0 / 6) | 0 (0 / 0) | 0.00% [0.00%, 39.03%] |
@@ -67,7 +67,7 @@ Generated 2026-11-29 07:53 by `python -m src.module3_statistics.error_analysis`.
 |---|---|---|---|---|---|---|---|
 | MobileNetV2 | 1.0000 | 1.0000 | 0.0037 | 0.9963 | n/a | 0 | 0 |
 | ResNet18 | 1.0000 | 1.0000 | 0.0011 | 0.9989 | n/a | 0 | 0 |
-| VGG16 | 0.9997 | 0.9997 | 0.0099 | 0.9987 | 0.9826 | 4 | 0 |
+| VGG16 | 0.9998 | 0.9998 | 0.0079 | 0.9974 | 0.7330 | 1 | 1 |
 
 Threshold sweep on the test set (descriptive only -- a threshold must be chosen on validation data; see section 9):
 
@@ -103,15 +103,15 @@ Threshold sweep on the test set (descriptive only -- a threshold must be chosen 
 
 | Threshold | Accuracy | Diseased recall | Healthy recall | FN | FP |
 |---|---|---|---|---|---|
-| 0.10 | 98.68% | 99.13% | 98.22% | 2 | 4 |
-| 0.20 | 98.90% | 99.13% | 98.67% | 2 | 3 |
-| 0.30 | 98.90% | 99.13% | 98.67% | 2 | 3 |
+| 0.10 | 98.90% | 100.00% | 97.78% | 0 | 5 |
+| 0.20 | 99.12% | 100.00% | 98.22% | 0 | 4 |
+| 0.30 | 99.12% | 99.57% | 98.67% | 1 | 3 |
 | 0.40 | 99.12% | 99.13% | 99.11% | 2 | 2 |
-| 0.50 | 99.12% | 99.13% | 99.11% | 2 | 2 |
-| 0.60 | 99.12% | 99.13% | 99.11% | 2 | 2 |
-| 0.70 | 99.12% | 99.13% | 99.11% | 2 | 2 |
-| 0.80 | 99.12% | 99.13% | 99.11% | 2 | 2 |
-| 0.90 | 98.90% | 98.70% | 99.11% | 3 | 2 |
+| 0.50 | 98.90% | 98.70% | 99.11% | 3 | 2 |
+| 0.60 | 98.90% | 98.70% | 99.11% | 3 | 2 |
+| 0.70 | 98.90% | 98.70% | 99.11% | 3 | 2 |
+| 0.80 | 98.90% | 98.70% | 99.11% | 3 | 2 |
+| 0.90 | 98.68% | 97.83% | 99.56% | 5 | 1 |
 
 ## 6. Near-duplicates between training and test (dHash, <= 4 of 64 bits)
 
@@ -123,14 +123,14 @@ Images read from: cache (resized + blurred).
 |---|---|---|
 | MobileNetV2 | 100.00% (n=14) | 100.00% (n=441) |
 | ResNet18 | 100.00% (n=14) | 100.00% (n=441) |
-| VGG16 | 100.00% (n=14) | 99.09% (n=441) |
+| VGG16 | 100.00% (n=14) | 98.87% (n=441) |
 
 ## 7. Image properties: test images misclassified by at least one model versus correct for all three
 
 | Group | n | Brightness (0-255) | Contrast (SD) | Sharpness (Laplacian variance) |
 |---|---|---|---|---|
-| wrong | 4 | 101.2 | 31.5 | 10.2 |
-| correct | 451 | 106.8 | 36.3 | 14.4 |
+| wrong | 5 | 115.9 | 40.2 | 9.6 |
+| correct | 450 | 106.6 | 36.2 | 14.4 |
 
 ## 8. Figures
 
@@ -147,6 +147,6 @@ Images read from: cache (resized + blurred).
 | MobileNetV2 (validation-chosen) | 0.571 | 100.00% | 100.00% | 100.00% | 0 | 0 |
 | ResNet18 (default) | 0.500 | 100.00% | 100.00% | 100.00% | 0 | 0 |
 | ResNet18 (validation-chosen) | 0.942 | 100.00% | 100.00% | 100.00% | 0 | 0 |
-| VGG16 (default) | 0.500 | 99.12% | 99.13% | 99.11% | 2 | 2 |
-| VGG16 (validation-chosen) | 0.999 | 99.12% | 98.26% | 100.00% | 4 | 0 |
+| VGG16 (default) | 0.500 | 98.90% | 98.70% | 99.11% | 3 | 2 |
+| VGG16 (validation-chosen) | 0.691 | 98.90% | 98.70% | 99.11% | 3 | 2 |
 
