@@ -4,7 +4,8 @@ Picks only test-set photos (never seen in training or validation), using the sav
   - per crop and class, PER_GROUP photos that all three models classify correctly (diseased photos are
     spread over different disease folders);
   - N_MISTAKES photos that MobileNetV2 gets wrong, from different crops, preferring ones another model
-    gets right (useful in the Compare tab).
+    gets right (useful in the Compare tab). If MobileNetV2 makes no test errors (corn), the mistakes of
+    the next model that has any (VGG16) are used instead.
 Photos are renamed <crop>_<true class>_<nn>.<ext> so the true answer is visible next to the prediction.
 
     python -m src.demo.make_defense_batch
@@ -72,15 +73,19 @@ def main(holdout_tag="corn-final"):
             picked += [it for it in pool if it not in picked][:PER_GROUP - len(picked)]
             chosen += [{**it, "kind": "correct"} for it in picked]
 
+    mistake_model = "mobilenetv2"
     wrong = [it for it in items if it["mobilenetv2"] != it["y_true"]]
+    if not wrong:  # corn: MobileNetV2 (and ResNet18) make no test errors, so show VGG16's instead
+        mistake_model = next((m for m in MODELS[1:] if any(it[m] != it["y_true"] for it in items)), None)
+        wrong = [it for it in items if mistake_model and it[mistake_model] != it["y_true"]]
     rng.shuffle(wrong)
-    wrong.sort(key=lambda it: not any(it[m] == it["y_true"] for m in MODELS[1:]))
+    wrong.sort(key=lambda it: not any(it[m] == it["y_true"] for m in MODELS if m != mistake_model))
     mistakes = []
     for it in wrong:  # one per crop first
         if len(mistakes) < N_MISTAKES and it["crop"] not in {m["crop"] for m in mistakes}:
             mistakes.append(it)
     mistakes += [it for it in wrong if it not in mistakes][:N_MISTAKES - len(mistakes)]
-    chosen += [{**it, "kind": "mobilenetv2 mistake"} for it in mistakes]
+    chosen += [{**it, "kind": f"{mistake_model} mistake"} for it in mistakes]
 
     if os.path.isdir(out_dir):
         shutil.rmtree(out_dir)

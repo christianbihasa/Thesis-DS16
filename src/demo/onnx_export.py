@@ -4,7 +4,7 @@ For each model:
   1. export saved_models/<tag>/<model>_best.pth to saved_models/<tag>/onnx/<model>.onnx (dynamic batch)
      and validate it with onnx.checker;
   2. compare ONNX Runtime logits with PyTorch on the same inputs;
-  3. run all 2,471 test images through the PyTorch-free path (onnx_predict.preprocess + ONNX Runtime)
+  3. run all 455 corn test images through the PyTorch-free path (onnx_predict.preprocess + ONNX Runtime)
      and compare every prediction with the thesis holdout predictions;
   4. time ONNX Runtime on the CPU with the thesis protocol (batch 1, 50 warm-up + 100 timed images,
      4 threads, two passes in opposite model orders).

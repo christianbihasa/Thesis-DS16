@@ -16,9 +16,15 @@ import onnxruntime as ort
 from PIL import Image, ImageFilter
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-# Corn-only revision: the final seed-42 checkpoints are corn-abl-<winning config>-s42 (C unless the ablation
-# chose otherwise; pass --onnx-dir then).
-DEFAULT_ONNX_DIR = os.path.join(REPO_ROOT, "saved_models", "corn-abl-C-s42", "onnx")
+# Corn-only revision: the final seed-42 checkpoints are corn-abl-<winning config>-s42, the winner read from the
+# corn ablation decision (as in inference.py, without importing torch).
+def _default_onnx_dir():
+    import json
+    with open(os.path.join(REPO_ROOT, "outputs", "reports", "corn", "ablation", "decision.json"), encoding="utf-8") as f:
+        return os.path.join(REPO_ROOT, "saved_models", f"corn-abl-{json.load(f)['winner']}-s42", "onnx")
+
+
+DEFAULT_ONNX_DIR = _default_onnx_dir()
 
 # Must stay equal to src/module1_preprocessing/transforms.py (checked by onnx_export.py).
 IMAGE_SIZE = (224, 224)

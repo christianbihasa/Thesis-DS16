@@ -22,7 +22,8 @@ def _final_checkpoint_tag():
     if os.path.isfile(decision):
         with open(decision, encoding="utf-8") as f:
             return f"corn-abl-{json.load(f)['winner']}-s42"
-    return "corn-abl-C-s42"
+    raise FileNotFoundError(f"Missing '{decision}': it names the configuration chosen by the corn ablation, whose "
+                            "seed-42 checkpoints the demo loads. Pass --checkpoint-tag explicitly.")
 
 
 DEFAULT_CHECKPOINT_TAG = _final_checkpoint_tag()

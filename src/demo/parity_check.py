@@ -1,10 +1,10 @@
 """Checks that the demo gives the same answers as the evaluation reported in the thesis.
 
-Runs every one of the 2,471 test images through the demo's own path -- the original photo file,
+Runs every one of the 455 corn test images through the demo's own path -- the original photo file,
 inference.preprocess, the saved checkpoints, on the CPU -- and compares each prediction with the
 holdout predictions saved by evaluate.py (outputs/runs/<holdout-tag>/holdout/<model>.json).
 
-    python -m src.demo.parity_check                 # CPU, abl-C-s42 checkpoints vs. outputs/runs/final
+    python -m src.demo.parity_check                 # CPU, corn-abl-A-s42 checkpoints vs. outputs/runs/corn-final
 """
 
 import argparse
