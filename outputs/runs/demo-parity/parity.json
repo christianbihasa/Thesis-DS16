@@ -1,48 +1,48 @@
 {
-  "checkpoint_tag": "abl-C-s42",
-  "holdout_tag": "final",
+  "checkpoint_tag": "corn-abl-A-s42",
+  "holdout_tag": "corn-final",
   "device": "cpu",
   "image_source": "original files via src.demo.inference.preprocess",
-  "n_images": 2471,
+  "n_images": 455,
   "models": {
     "mobilenetv2": {
-      "matches": 2471,
+      "matches": 455,
       "mismatched_test_positions": [],
       "mismatch_p_diseased": [],
-      "demo_accuracy": 0.9716713881019831,
-      "reported_accuracy": 0.9716713881019831
+      "demo_accuracy": 1.0,
+      "reported_accuracy": 1.0
     },
     "resnet18": {
-      "matches": 2471,
+      "matches": 455,
       "mismatched_test_positions": [],
       "mismatch_p_diseased": [],
-      "demo_accuracy": 0.9716713881019831,
-      "reported_accuracy": 0.9716713881019831
+      "demo_accuracy": 1.0,
+      "reported_accuracy": 1.0
     },
     "vgg16": {
-      "matches": 2471,
+      "matches": 455,
       "mismatched_test_positions": [],
       "mismatch_p_diseased": [],
-      "demo_accuracy": 0.9664103601780656,
-      "reported_accuracy": 0.9664103601780656
+      "demo_accuracy": 0.989010989010989,
+      "reported_accuracy": 0.989010989010989
     }
   },
   "provenance": {
-    "git_commit": "f0eef554980975906a8d24c476e7733f2a2c36c4",
-    "git_dirty": false,
+    "git_commit": "5510428118f69a0d7d52baee40d576def600098b",
+    "git_dirty": true,
     "host": "CHRISTIAN-LOUIE",
     "gpu": {
       "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
       "count_visible": 1,
-      "driver": "617.14"
+      "driver": "621.14"
     },
     "torch": "2.14.0+cu130",
     "cuda": "13.0",
     "python": "3.14.6",
-    "manifest_sha256": "aa6f6428a5744577e49b10bb989ce3700b5ca2bbef598fbb1c586a038af84fce",
+    "manifest_sha256": "9c7467b66de4b1183afd363b0d00bff6ca48cd3348fcfc7b1452a09f15b13ad7",
     "image_source": "cache",
-    "cache_sha256": "32fe21fae487a203e9249e3cf94837feb2e4f3229fd1d3d95f29ff6fa2dd80de",
-    "test_fingerprint": "ad6aa0ecfb81ba3a6544fed5dd1bf6b0e0c79dbb46ff9a125f5ee74f4c3ca316",
-    "recorded_at": "2026-11-06 01:55:18"
+    "cache_sha256": "3e1e7a7bff083506ab2b534908fc5fbbd78fa2a0b885a50617796211b3763920",
+    "test_fingerprint": "7848bf027c45192d76114006a4c9e48b9be782473289a4e94ba981a02caa8909",
+    "recorded_at": "2026-12-03 01:01:04"
   }
 }
