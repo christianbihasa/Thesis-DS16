@@ -1,5 +1,11 @@
 # Thesis-DS16
 
+> [!IMPORTANT]
+> **This is the principal branch of the thesis.** It contains the final corn-only results reported in the
+> thesis manuscript, together with the code, configurations and records needed to reproduce them.
+> The [`main`](https://github.com/christianbihasa/Thesis-DS16/tree/main) branch contains the earlier three-crop study (coconut, corn and rice), which was
+> presented at the November 2026 defense and preceded the re-defense; it is kept for reference only.
+
 Comparative study of three pre-trained CNNs (MobileNetV2, ResNet18, VGG16) for binary **healthy vs. diseased** classification of **corn (*Zea mays*) leaf images**. The project is split into three modules: pre-processing, training and evaluation, and statistical testing (with an error analysis).
 
 ## Corn-only revision (Nov 2026)
@@ -450,3 +456,9 @@ The run is recorded with `git_dirty: true`. Fine for experiments, but commit bef
 ### Pre-trained Weights Download
 
 The first run of `train_all.py` downloads the ImageNet weights (VGG16 is about 528 MB) and caches them locally, requiring an active internet connection.
+
+---
+
+## Author
+
+**Christian Louie Bihasa**, lead programmer and researcher.
